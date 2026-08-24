@@ -1,0 +1,105 @@
+THIRD-PARTY SOFTWARE NOTICES AND INFORMATION
+------------------------------------------------------------
+This project incorporates third-party software components licensed under open source or standard licenses. The licenses and notices below are provided for compliance purposes.
+
+1. React & React DOM (v18.3.1)
+   License: MIT
+   Repository: https://github.com/facebook/react
+   ---------------------------------------------------------
+   Copyright (c) Meta Platforms, Inc. and affiliates.
+   Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+   The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+2. React Router DOM (v6.23.0)
+   License: MIT
+   Repository: https://github.com/remix-run/react-router
+   ---------------------------------------------------------
+   Copyright (c) Remix Software Inc.
+   Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+   The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+3. Three.js (v0.164.1)
+   License: MIT
+   Repository: https://github.com/mrdoob/three.js
+   ---------------------------------------------------------
+   Copyright (c) 2010-2024 three.js authors
+   Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+   The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+4. React Three Fiber & Drei (v8.18.0 & v9.122.0)
+   License: MIT
+   Repository: https://github.com/pmndrs/react-three-fiber
+   ---------------------------------------------------------
+   Copyright (c) 2019-present Poimandres
+   Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+   The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+5. Framer Motion (v11.18.2)
+   License: MIT
+   Repository: https://github.com/framer/motion
+   ---------------------------------------------------------
+   Copyright (c) 2018 Framer B.V.
+   Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+   The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+6. GSAP - GreenSock Animation Platform (v3.15.0)
+   License: Standard "No Charge" License (https://gsap.com/standard-license)
+   Repository: https://github.com/greensock/GSAP
+   ---------------------------------------------------------
+   Copyright 2008-2024, GreenSock. All rights reserved.
+   Subject to GreenSock's Standard 'no charge' license terms. Allowed for free use in digital products that do not charge users a fee. Future paid/subscription functionality may require additional license review; verify the applicable GSAP terms before introducing such functionality. For more information, visit https://gsap.com/license.
+
+7. Swiper (v14.1.0)
+   License: MIT
+   Repository: https://github.com/nolimits4web/swiper
+   ---------------------------------------------------------
+   Copyright (c) 2014-2024 Vladimir Kharlampidi
+   Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+   The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+8. Lucide React (v0.378.0)
+   License: MIT
+   Repository: https://github.com/lucide-icons/lucide
+   ---------------------------------------------------------
+   Copyright (c) 2020 lucide authors
+   Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+   The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+9. React Icons (v5.7.0)
+   License: MIT
+   Repository: https://github.com/react-icons/react-icons
+   ---------------------------------------------------------
+   Compiled SVG icons library. The specific packages used in this project are:
+   - Font Awesome 5 Free ('react-icons/fa'): SIL Open Font License 1.1 / MIT License
+   - Heroicons ('react-icons/hi'): MIT License
+
+10. Lenis (v1.3.25)
+    License: MIT
+    Repository: https://github.com/darkroomengineering/lenis
+    ---------------------------------------------------------
+    Copyright (c) 2023 Darkroom
+    Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+    The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+11. React Image Crop (v11.1.2)
+    License: ISC
+    Repository: https://github.com/dominictobias/react-image-crop
+    ---------------------------------------------------------
+    Copyright (c) 2015, Dominic Tobias
+    Permission to use, copy, modify, and/or distribute this software for any purpose with or without fee is hereby granted, provided that the above copyright notice and this permission notice appear in all copies.
+
+12. React Quill New (v3.7.0)
+    License: MIT
+    Repository: https://github.com/VaguelySerious/react-quill
+    ---------------------------------------------------------
+    Copyright (c) 2017, zenoamaro <zenoamaro@gmail.com>, VaguelySerious <mittgfu@gmail.com>
+    Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+    The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+13. @dnd-kit/core (v6.3.1)
+    License: MIT
+    Repository: https://github.com/clauderic/dnd-kit
+    ---------------------------------------------------------
+    Copyright (c) 2020 Claudéric Demers
+    Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+    The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.

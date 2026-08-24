@@ -1,0 +1,86 @@
+@import "tailwindcss/base";
+@import "tailwindcss/components";
+@import "tailwindcss/utilities";
+
+@layer base {
+  html, body {
+    scroll-behavior: initial; /* Lenis handles smooth scrolling */
+    font-family: 'Manrope', 'Outfit', sans-serif;
+    overflow-x: hidden; /* Prevent horizontal scroll from overflowing content */
+  }
+  
+  body {
+    background-image: linear-gradient(to top right, #FAF5FF, #FFFFFF, #F3E8FF);
+    background-attachment: fixed;
+    min-height: 100vh;
+  }
+  
+  h1, h2, h3, h4, h5, h6 {
+    font-family: 'Poppins', sans-serif;
+  }
+
+  /* Fix &nbsp; overflow from rich text editor content */
+  [dangerouslySetInnerHTML] p,
+  .prose p {
+    word-break: break-word;
+    overflow-wrap: break-word;
+    white-space: normal;
+  }
+}
+
+/* Quill Color Picker: Force red slash on the remove color (empty) option */
+.ql-color-picker .ql-picker-item[data-value=""],
+.ql-color-picker .ql-picker-item:not([data-value]) {
+  position: relative;
+  background-color: transparent !important;
+}
+
+.ql-color-picker .ql-picker-item[data-value=""]::before,
+.ql-color-picker .ql-picker-item:not([data-value])::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background-image: url('data:image/svg+xml;utf8,<svg viewBox="0 0 18 18" xmlns="http://www.w3.org/2000/svg"><line x1="15.41" x2="2.59" y1="2.59" y2="15.41" stroke="%23ff0000" stroke-width="2" stroke-linecap="round"></line></svg>');
+  background-size: cover;
+  background-position: center;
+}
+
+/* Custom premium scrollbar styling */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #f1f5f9;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #6C3BFF;
+}
+
+/* Lenis CSS integration */
+html.lenis, html.lenis body {
+  height: auto;
+}
+
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+
+.lenis.lenis-smooth [data-lenis-prevent] {
+  overscroll-behavior: contain;
+}
+
+.lenis.lenis-stopped {
+  overflow: hidden;
+}
+
+.lenis.lenis-scrolling iframe {
+  pointer-events: none;
+}

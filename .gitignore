@@ -1,0 +1,26 @@
+node_modules
+
+# Environment & local credentials
+.env
+.env.*
+!.env.example
+
+# Certificates & keys
+*.pem
+*.key
+*.pfx
+*.crt
+*.csr
+
+# Distribution and build folders
+dist/
+production_build/
+api.zip
+image_inventory_public.csv
+*.log
+
+# Sensitive local uploads and scratch scripts
+uploads/
+public/uploads/
+scratch/
+extracted_content.json

@@ -1,0 +1,170 @@
+import React, { useState, useEffect } from 'react';
+import { Save, CheckCircle2, RefreshCw, Upload, Layout } from 'lucide-react';
+import FloatingRichText from './FloatingRichText';
+
+export default function SiteSettingsManager() {
+  const [settings, setSettings] = useState({ site_name: 'JKKMIHSCP COLLEGE OF PHARMACY', site_logo: '/assets/images/favicon.png', admin_email: '' });
+  const [loading, setLoading] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [uploadingLogo, setUploadingLogo] = useState(false);
+  const [saveSuccess, setSaveSuccess] = useState(false);
+  const [error, setError] = useState('');
+
+  const fetchSettings = () => {
+    setLoading(true);
+    fetch('/api/settings.php')
+      .then(res => res.json())
+      .then(data => {
+        if (data.status === 'success') {
+          setSettings(data.data);
+        }
+      })
+      .finally(() => setLoading(false));
+  };
+
+  useEffect(() => {
+    fetchSettings();
+  }, []);
+
+  const handleLogoUpload = (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    setUploadingLogo(true);
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('category', 'settings');
+
+    fetch('/api/upload.php', {
+      method: 'POST',
+      body: formData
+    })
+      .then(res => res.json())
+      .then(data => {
+        if (data.status === 'success') {
+          setSettings(prev => ({ ...prev, site_logo: data.file_path }));
+        } else {
+          setError(data.message || 'Error uploading logo');
+        }
+      })
+      .catch(() => setError('Error uploading logo'))
+      .finally(() => setUploadingLogo(false));
+  };
+
+  const handleSave = (e) => {
+    e.preventDefault();
+    setSaving(true);
+    setSaveSuccess(false);
+    setError('');
+
+    fetch('/api/settings.php', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(settings)
+    })
+      .then(res => res.json())
+      .then(data => {
+        if (data.status === 'success') {
+          setSaveSuccess(true);
+          setTimeout(() => setSaveSuccess(false), 3000);
+        } else {
+          setError(data.message || 'Error saving settings');
+        }
+      })
+      .catch(() => setError('Network error while saving settings'))
+      .finally(() => setSaving(false));
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight">Global Site Settings</h1>
+          <p className="text-xs font-medium text-slate-500 mt-1">Manage global configuration like site logo and name.</p>
+        </div>
+        <button onClick={fetchSettings} className="p-2.5 bg-slate-100 text-slate-600 hover:bg-slate-200 rounded-xl text-xs font-bold transition-all">
+          <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+        </button>
+      </div>
+
+      {saveSuccess && (
+        <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-2xl text-emerald-700 text-xs font-bold flex items-center gap-2.5 animate-in fade-in">
+          <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
+          <span>Settings saved successfully! Refresh the page to see changes.</span>
+        </div>
+      )}
+
+      {error && (
+        <div className="p-4 bg-rose-50 border border-rose-200 rounded-2xl text-rose-700 text-xs font-bold flex items-center gap-2.5 animate-in fade-in">
+          <span>{error}</span>
+        </div>
+      )}
+
+      <form onSubmit={handleSave} className="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-6 sm:p-8 space-y-6">
+        <div>
+          <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Site Name</label>
+          <textarea
+            value={settings.site_name || ''}
+            onChange={(e) => setSettings({ ...settings, site_name: e.target.value })}
+            placeholder="e.g. JKKM INSTITUTE OF HEALTH SCIENCES&#10;COLLEGE OF PHARMACY"
+            rows={2}
+            className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:bg-white transition-all resize-y"
+            required
+          />
+        </div>
+
+        <div>
+          <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Admin Contact Email</label>
+          <input type="email"
+            value={settings.admin_email || ''}
+            onChange={(e) => setSettings({ ...settings, admin_email: e.target.value })}
+            placeholder="e.g. admin@jkkmihscp.org"
+            className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:bg-white transition-all"
+            required
+          />
+          <p className="text-[11px] text-slate-500 mt-2">This email will receive notifications for Contact Us and Admission enquiries.</p>
+        </div>
+
+        <div className="p-5 bg-slate-50 border border-slate-200/80 rounded-2xl space-y-4">
+          <label className="block text-xs font-bold text-slate-800 uppercase tracking-wider">Site Logo</label>
+
+          <div className="flex flex-col sm:flex-row items-center gap-6">
+            <div className="w-40 h-16 bg-white border border-slate-200 rounded-xl flex items-center justify-center overflow-hidden shadow-sm p-2">
+              {settings.site_logo ? (
+                <img src={settings.site_logo} alt="Site Logo Preview" className="h-full object-contain" />
+              ) : (
+                <span className="text-[10px] text-slate-400 font-bold">No Logo</span>
+              )}
+            </div>
+
+            <div className="space-y-2 w-full">
+              <label className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold shadow-md transition-all cursor-pointer inline-flex items-center gap-2">
+                <Upload className={`w-3.5 h-3.5 ${uploadingLogo ? 'animate-spin' : ''}`} />
+                <span>{uploadingLogo ? 'Uploading...' : 'Upload New Logo'}</span>
+                <input
+                  type="file"
+                  accept="image/png, image/jpeg, image/jpg, image/webp, image/svg+xml"
+                  onChange={handleLogoUpload}
+                  className="hidden"
+                  disabled={uploadingLogo}
+                />
+              </label>
+              <p className="text-[11px] text-slate-500">Supported formats: PNG, JPG, WEBP, SVG.</p>
+            </div>
+          </div>
+        </div>
+
+        <div className="flex items-center justify-end pt-2 border-t border-slate-100">
+          <button
+            type="submit"
+            disabled={saving}
+            className="px-6 py-3 bg-gradient-to-r from-indigo-600 to-purple-600 text-white font-bold rounded-xl text-xs shadow-lg shadow-indigo-600/30 hover:opacity-95 transition-all flex items-center gap-2 disabled:opacity-50"
+          >
+            {saving ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+            {saving ? 'Saving...' : 'Save Settings'}
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+}

@@ -1,0 +1,490 @@
+[
+    {
+        "table": "page_content",
+        "id": 2,
+        "column": "image_url",
+        "value": "\/assets\/images\/Founder.jpg",
+        "page_key": "about",
+        "section_key": "about-founder"
+    },
+    {
+        "table": "page_content",
+        "id": 3,
+        "column": "image_url",
+        "value": "\/uploads\/upload_1786956934_6ccb6dc9.jpg",
+        "page_key": "about",
+        "section_key": "about-chairman"
+    },
+    {
+        "table": "page_content",
+        "id": 4,
+        "column": "image_url",
+        "value": "\/uploads\/upload_1786956918_f43aa378.jpg",
+        "page_key": "about",
+        "section_key": "about-secretary"
+    },
+    {
+        "table": "page_content",
+        "id": 5,
+        "column": "image_url",
+        "value": "\/uploads\/upload_1786956905_c54d9abb.jpeg",
+        "page_key": "about",
+        "section_key": "about-principal"
+    },
+    {
+        "table": "page_content",
+        "id": 1263,
+        "column": "image_url",
+        "value": "\/assets\/img\/carousel-0.jpg",
+        "page_key": "home",
+        "section_key": "hero"
+    },
+    {
+        "table": "page_content",
+        "id": 1842,
+        "column": "image_url",
+        "value": "\/assets\/images\/aboutimg.jpg",
+        "page_key": "home",
+        "section_key": "home-about"
+    },
+    {
+        "table": "page_content",
+        "id": 1842,
+        "column": "image_url_2",
+        "value": "\/assets\/images\/aboutimg.jpg",
+        "page_key": "home",
+        "section_key": "home-about"
+    },
+    {
+        "table": "page_content",
+        "id": 1915,
+        "column": "file_path",
+        "value": "\/assets\/Files\/RTI-ACT.pdf",
+        "page_key": "iqac",
+        "section_key": "iqac-rti"
+    },
+    {
+        "table": "page_content",
+        "id": 1959,
+        "column": "image_url",
+        "value": "\/uploads\/upload_1787202436_d4ad2f1e.jpeg",
+        "page_key": "home",
+        "section_key": "home-popup"
+    },
+    {
+        "table": "page_items",
+        "id": 9,
+        "column": "image_url",
+        "value": "\/uploads\/upload_1787164339_f60d040e.jpeg",
+        "page_key": null,
+        "section_key": null
+    },
+    {
+        "table": "page_items",
+        "id": 10,
+        "column": "image_url",
+        "value": "\/uploads\/upload_1787164514_b421def3.jpeg",
+        "page_key": null,
+        "section_key": null
+    },
+    {
+        "table": "page_items",
+        "id": 11,
+        "column": "image_url",
+        "value": "\/uploads\/upload_1787164557_484ccbb7.jpeg",
+        "page_key": null,
+        "section_key": null
+    },
+    {
+        "table": "page_items",
+        "id": 12,
+        "column": "image_url",
+        "value": "\/uploads\/upload_1787164656_affc7b5e.jpeg",
+        "page_key": null,
+        "section_key": null
+    },
+    {
+        "table": "page_items",
+        "id": 181,
+        "column": "image_url",
+        "value": "FaUserMd",
+        "page_key": null,
+        "section_key": null
+    },
+    {
+        "table": "page_items",
+        "id": 182,
+        "column": "image_url",
+        "value": "FaUserNurse",
+        "page_key": null,
+        "section_key": null
+    },
+    {
+        "table": "page_items",
+        "id": 183,
+        "column": "image_url",
+        "value": "FaUserNurse",
+        "page_key": null,
+        "section_key": null
+    },
+    {
+        "table": "page_items",
+        "id": 194,
+        "column": "image_url",
+        "value": "\/assets\/images\/WhatsApp Image 2026-07-31 at 2.32.01 PM (1).jpeg",
+        "page_key": null,
+        "section_key": null
+    },
+    {
+        "table": "page_items",
+        "id": 195,
+        "column": "image_url",
+        "value": "\/assets\/images\/WhatsApp Image 2026-07-31 at 2.32.01 PM.jpeg",
+        "page_key": null,
+        "section_key": null
+    },
+    {
+        "table": "page_items",
+        "id": 196,
+        "column": "image_url",
+        "value": "\/assets\/images\/WhatsApp Image 2026-07-31 at 2.32.02 PM.jpeg",
+        "page_key": null,
+        "section_key": null
+    },
+    {
+        "table": "page_items",
+        "id": 201,
+        "column": "image_url",
+        "value": "\/assets\/images\/mic.jpeg",
+        "page_key": null,
+        "section_key": null
+    },
+    {
+        "table": "page_items",
+        "id": 202,
+        "column": "image_url",
+        "value": "\/assets\/images\/speaker.jpeg",
+        "page_key": null,
+        "section_key": null
+    },
+    {
+        "table": "page_items",
+        "id": 239,
+        "column": "image_url",
+        "value": "\/assets\/images\/Infrastructure\/Hostels\/1.jpeg",
+        "page_key": null,
+        "section_key": null
+    },
+    {
+        "table": "page_items",
+        "id": 240,
+        "column": "image_url",
+        "value": "\/assets\/images\/Infrastructure\/Hostels\/2.jpg",
+        "page_key": null,
+        "section_key": null
+    },
+    {
+        "table": "page_items",
+        "id": 241,
+        "column": "image_url",
+        "value": "\/assets\/images\/Infrastructure\/Hostels\/3.jpeg",
+        "page_key": null,
+        "section_key": null
+    },
+    {
+        "table": "page_items",
+        "id": 242,
+        "column": "image_url",
+        "value": "\/assets\/images\/Infrastructure\/Hostels\/7.jpg",
+        "page_key": null,
+        "section_key": null
+    },
+    {
+        "table": "page_items",
+        "id": 243,
+        "column": "image_url",
+        "value": "\/assets\/images\/Infrastructure\/Tansports\/1.jpg",
+        "page_key": null,
+        "section_key": null
+    },
+    {
+        "table": "page_items",
+        "id": 244,
+        "column": "image_url",
+        "value": "\/assets\/images\/Infrastructure\/Tansports\/2.jpg",
+        "page_key": null,
+        "section_key": null
+    },
+    {
+        "table": "page_items",
+        "id": 245,
+        "column": "image_url",
+        "value": "\/assets\/images\/Infrastructure\/Tansports\/3.jpg",
+        "page_key": null,
+        "section_key": null
+    },
+    {
+        "table": "page_items",
+        "id": 246,
+        "column": "image_url",
+        "value": "\/assets\/images\/Infrastructure\/Tansports\/4.jpg",
+        "page_key": null,
+        "section_key": null
+    },
+    {
+        "table": "page_items",
+        "id": 247,
+        "column": "image_url",
+        "value": "\/assets\/images\/Infrastructure\/Canteen\/1.jpg",
+        "page_key": null,
+        "section_key": null
+    },
+    {
+        "table": "page_items",
+        "id": 248,
+        "column": "image_url",
+        "value": "\/assets\/images\/Infrastructure\/Canteen\/2.jpg",
+        "page_key": null,
+        "section_key": null
+    },
+    {
+        "table": "page_items",
+        "id": 249,
+        "column": "image_url",
+        "value": "\/assets\/images\/Infrastructure\/Canteen\/3.jpg",
+        "page_key": null,
+        "section_key": null
+    },
+    {
+        "table": "page_items",
+        "id": 250,
+        "column": "image_url",
+        "value": "\/assets\/images\/Infrastructure\/Canteen\/4.jpg",
+        "page_key": null,
+        "section_key": null
+    },
+    {
+        "table": "page_items",
+        "id": 251,
+        "column": "image_url",
+        "value": "\/assets\/images\/Infrastructure\/Sports\/1.jpg",
+        "page_key": null,
+        "section_key": null
+    },
+    {
+        "table": "page_items",
+        "id": 252,
+        "column": "image_url",
+        "value": "\/assets\/images\/Infrastructure\/Sports\/2.jpg",
+        "page_key": null,
+        "section_key": null
+    },
+    {
+        "table": "page_items",
+        "id": 253,
+        "column": "image_url",
+        "value": "\/assets\/images\/Infrastructure\/Sports\/3.jpg",
+        "page_key": null,
+        "section_key": null
+    },
+    {
+        "table": "page_items",
+        "id": 254,
+        "column": "image_url",
+        "value": "\/assets\/images\/Infrastructure\/Sports\/4.jpg",
+        "page_key": null,
+        "section_key": null
+    },
+    {
+        "table": "hero_slides",
+        "id": 1,
+        "column": "image_url",
+        "value": "\/assets\/img\/carousel-0.jpg",
+        "page_key": null,
+        "section_key": null
+    },
+    {
+        "table": "hero_slides",
+        "id": 2,
+        "column": "image_url",
+        "value": "\/assets\/img\/carousel-1.jpg",
+        "page_key": null,
+        "section_key": null
+    },
+    {
+        "table": "hero_slides",
+        "id": 3,
+        "column": "image_url",
+        "value": "\/assets\/img\/carousel-2.jpg",
+        "page_key": null,
+        "section_key": null
+    },
+    {
+        "table": "hero_slides",
+        "id": 4,
+        "column": "image_url",
+        "value": "\/assets\/img\/carousel-3.jpg",
+        "page_key": null,
+        "section_key": null
+    },
+    {
+        "table": "hero_slides",
+        "id": 5,
+        "column": "image_url",
+        "value": "\/assets\/img\/carousel-4.jpg",
+        "page_key": null,
+        "section_key": null
+    },
+    {
+        "table": "documents",
+        "id": 1,
+        "column": "file_path",
+        "value": "\/assets\/Files\/D.PHARM SYLLABUS.pdf",
+        "page_key": null,
+        "section_key": null
+    },
+    {
+        "table": "documents",
+        "id": 2,
+        "column": "file_path",
+        "value": "\/assets\/Files\/B.PHARM SYLLABUS.pdf",
+        "page_key": null,
+        "section_key": null
+    },
+    {
+        "table": "documents",
+        "id": 3,
+        "column": "file_path",
+        "value": "\/assets\/Files\/PHARM.D SYLLABUS.pdf",
+        "page_key": null,
+        "section_key": null
+    },
+    {
+        "table": "documents",
+        "id": 4,
+        "column": "file_path",
+        "value": "\/assets\/Files\/M.PHARM SYLLABUS.pdf",
+        "page_key": null,
+        "section_key": null
+    },
+    {
+        "table": "documents",
+        "id": 5,
+        "column": "file_path",
+        "value": "\/assets\/Files\/PROSPECTUS.pdf",
+        "page_key": null,
+        "section_key": null
+    },
+    {
+        "table": "documents",
+        "id": 6,
+        "column": "file_path",
+        "value": "\/assets\/Files\/NAAC Undertaking.pdf",
+        "page_key": null,
+        "section_key": null
+    },
+    {
+        "table": "documents",
+        "id": 7,
+        "column": "file_path",
+        "value": "\/assets\/Files\/NAAC Self Declaration.pdf",
+        "page_key": null,
+        "section_key": null
+    },
+    {
+        "table": "documents",
+        "id": 8,
+        "column": "file_path",
+        "value": "\/assets\/Files\/NAAC\/SSR\/SSR.pdf",
+        "page_key": null,
+        "section_key": null
+    },
+    {
+        "table": "documents",
+        "id": 9,
+        "column": "file_path",
+        "value": "\/assets\/Files\/NIRF\/2026.pdf",
+        "page_key": null,
+        "section_key": null
+    },
+    {
+        "table": "documents",
+        "id": 10,
+        "column": "file_path",
+        "value": "\/assets\/Files\/NIRF\/2025.pdf",
+        "page_key": null,
+        "section_key": null
+    },
+    {
+        "table": "documents",
+        "id": 11,
+        "column": "file_path",
+        "value": "\/assets\/Files\/NIRF\/2024.pdf",
+        "page_key": null,
+        "section_key": null
+    },
+    {
+        "table": "documents",
+        "id": 12,
+        "column": "file_path",
+        "value": "\/assets\/Files\/IQAC\/IQAC MOM 2022-23.pdf",
+        "page_key": null,
+        "section_key": null
+    },
+    {
+        "table": "documents",
+        "id": 13,
+        "column": "file_path",
+        "value": "\/assets\/Files\/IQAC\/IQAC MOM 2021-22.pdf",
+        "page_key": null,
+        "section_key": null
+    },
+    {
+        "table": "documents",
+        "id": 14,
+        "column": "file_path",
+        "value": "\/assets\/Files\/IQAC\/IQAC MOM 2020-21.pdf",
+        "page_key": null,
+        "section_key": null
+    },
+    {
+        "table": "documents",
+        "id": 15,
+        "column": "file_path",
+        "value": "\/assets\/Files\/IQAC\/IQAC MOM 2019-20.pdf",
+        "page_key": null,
+        "section_key": null
+    },
+    {
+        "table": "documents",
+        "id": 16,
+        "column": "file_path",
+        "value": "\/assets\/Files\/IQAC\/IQAC MOM 2018-19.PDF",
+        "page_key": null,
+        "section_key": null
+    },
+    {
+        "table": "documents",
+        "id": 17,
+        "column": "file_path",
+        "value": "\/assets\/Files\/RTI-ACT.pdf",
+        "page_key": null,
+        "section_key": null
+    },
+    {
+        "table": "documents",
+        "id": 18,
+        "column": "file_path",
+        "value": "\/assets\/new navi menu\/FINAL COPY OF VOLUME 1 ISSUE 02_.pdf",
+        "page_key": null,
+        "section_key": null
+    },
+    {
+        "table": "documents",
+        "id": 19,
+        "column": "file_path",
+        "value": "\/assets\/new navi menu\/VIGIL PHARM NEWSLETTER.pdf",
+        "page_key": null,
+        "section_key": null
+    }
+]
