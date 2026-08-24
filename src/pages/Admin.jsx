@@ -779,10 +779,10 @@ export default function Admin() {
 
   // Dynamic States from PHP / MySQL Database
   const [statsData, setStatsData] = useState({
-    facultyCount: 46,
-    newsCount: 4,
-    galleryCount: 3,
-    messagesCount: 3
+    facultyCount: 0,
+    newsCount: 0,
+    galleryCount: 0,
+    messagesCount: 0
   });
 
   const [facultyList, setFacultyList] = useState([]);
