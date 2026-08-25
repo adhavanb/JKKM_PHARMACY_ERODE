@@ -658,15 +658,14 @@ function DocumentVaultManager() {
           >
             <div className="space-y-1">
               <div className="flex items-center gap-3">
-                <h3 className="font-bold text-xs text-slate-900">{doc.title}</h3>
-                <span className="text-[10px] font-bold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-full border border-indigo-100">
-                  {doc.category}
+                <h3 className="font-bold text-xs text-slate-900" dangerouslySetInnerHTML={{ __html: doc.title }}></h3>
+                <span className="text-[10px] font-bold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-full border border-indigo-100" dangerouslySetInnerHTML={{ __html: doc.category }}>
                 </span>
                 <span className="text-[10px] text-slate-400 font-mono">
                   {(doc.file_type || 'pdf').toUpperCase()}
                 </span>
               </div>
-              <p className="text-xs text-slate-600">{doc.description}</p>
+              <p className="text-xs text-slate-600" dangerouslySetInnerHTML={{ __html: doc.description }}></p>
               <span className="text-[11px] text-slate-400 block pt-1 font-mono">
                 Path: {doc.file_path}
               </span>
@@ -1292,10 +1291,10 @@ export default function Admin() {
       editorFields: [{ key: 'title', label: 'Heading (e.g. Sports & Games)' }, { key: 'content_text', label: 'Description' }],
       itemFields: [{ key: 'image_url', label: 'Slider Image' }, { key: 'title', label: 'Highlight Point' }]
     },
-    'campus-nss': { 
-      pageKey: 'campus', sectionKey: 'campus-nss', label: 'National Service Scheme (NSS)',
+    'campus-national-service': { 
+      pageKey: 'campus', sectionKey: 'campus-national-service', label: 'National Service Scheme (NSS)',
       editorFields: [{ key: 'title', label: 'Heading' }, { key: 'content_text', label: 'About NSS Description' }],
-      itemFields: [{ key: 'title', label: 'NSS Initiative / Activity Name' }, { key: 'description', label: 'Activity Details' }]
+      itemFields: [{ key: 'image_url', label: 'Initiative Photo' }, { key: 'title', label: 'NSS Initiative / Activity Name' }, { key: 'description', label: 'Activity Details' }]
     },
     'campus-alumni': { 
       pageKey: 'alumni', sectionKey: 'alumni-committee', label: 'Alumni Association (Committee)',
@@ -1490,9 +1489,9 @@ export default function Admin() {
                       )}
                     </div>
                     <div>
-                      <h4 className="text-xs font-bold text-slate-900">{fac.name}</h4>
+                      <h4 className="text-xs font-bold text-slate-900" dangerouslySetInnerHTML={{ __html: fac.name }}></h4>
                       <p className="text-[11px] text-slate-500 mt-0.5">
-                        {fac.role} • {fac.dept} ({fac.qualification})
+                        <span dangerouslySetInnerHTML={{ __html: fac.role }}></span> • <span dangerouslySetInnerHTML={{ __html: fac.dept }}></span> (<span dangerouslySetInnerHTML={{ __html: fac.qualification }}></span>)
                       </p>
                     </div>
                   </div>
@@ -1653,13 +1652,14 @@ export default function Admin() {
               >
                 <div className="space-y-1">
                   <div className="flex items-center gap-3">
-                    <h3 className="font-bold text-xs text-slate-900">{item.title}</h3>
-                    <span className="text-[10px] font-bold text-purple-600 bg-purple-50 px-2 py-0.5 rounded-full border border-purple-100">
-                      {item.category}
+                    <h3 className="font-bold text-xs text-slate-900" dangerouslySetInnerHTML={{ __html: item.title }}></h3>
+                    <span className="text-[10px] font-bold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-full border border-indigo-100" dangerouslySetInnerHTML={{ __html: item.category }}>
                     </span>
                   </div>
-                  <p className="text-xs text-slate-600">{item.description}</p>
-                  <span className="text-[11px] text-slate-400 block pt-1">Date: {item.date || item.created_at}</span>
+                  <p className="text-[10px] text-slate-400 font-mono">
+                    {new Date(item.published_at || item.created_at).toLocaleDateString()}
+                  </p>
+                  <p className="text-xs text-slate-600" dangerouslySetInnerHTML={{ __html: item.description }}></p>
                 </div>
                 {currentUser?.role === 'superadmin' && (
                   <button
@@ -1764,10 +1764,9 @@ export default function Admin() {
                       <Image className="w-8 h-8 opacity-40" />
                     )}
                   </div>
-                  <span className="text-[10px] font-bold text-sky-600 bg-sky-50 px-2 py-0.5 rounded-full border border-sky-100">
-                    {item.category}
+                  <span className="text-[10px] font-bold text-sky-600 bg-sky-50 px-2 py-0.5 rounded-full border border-sky-100" dangerouslySetInnerHTML={{ __html: item.category }}>
                   </span>
-                  <h4 className="text-xs font-bold text-slate-900 mt-1.5">{item.title}</h4>
+                  <h4 className="text-xs font-bold text-slate-900 mt-1.5" dangerouslySetInnerHTML={{ __html: item.title }}></h4>
                 </div>
                 {currentUser?.role === 'superadmin' && (
                   <div className="flex gap-2 mt-2">

@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { HiMenuAlt3, HiX, HiChevronDown } from 'react-icons/hi';
+import { FaFacebookF, FaTwitter, FaYoutube, FaLinkedinIn, FaInstagram, FaPhoneAlt, FaEnvelope } from 'react-icons/fa';
 
 const defaultNavItems = [
   { name: 'Home', path: '/' },
@@ -71,7 +72,14 @@ export default function Navbar() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [siteSettings, setSiteSettings] = useState({
     site_name: 'JKKMIHSCP COLLEGE OF PHARMACY',
-    site_logo: '/assets/images/favicon.png'
+    site_logo: '/assets/images/favicon.png',
+    facebook_url: '',
+    twitter_url: '',
+    youtube_url: '',
+    linkedin_url: '',
+    instagram_url: '',
+    contact_phone: '+91 99524 79006',
+    contact_email: 'principal309@gmail.com'
   });
 
   useEffect(() => {
@@ -122,35 +130,51 @@ export default function Navbar() {
 
   return (
     <>
+      {/* Top Bar for Socials & Contact */}
+      <div className="hidden lg:block bg-gradient-to-r from-primary to-purple-900 text-white/90 py-1.5 text-xs font-semibold relative z-50">
+        <div className="max-w-full mx-auto px-4 xl:px-6 flex justify-between items-center">
+          <div className="flex gap-6 items-center">
+            <a href={`tel:${siteSettings.contact_phone}`} className="flex items-center gap-2 hover:text-white transition-colors">
+              <FaPhoneAlt className="text-[10px]" /> {siteSettings.contact_phone}
+            </a>
+            <a href={`mailto:${siteSettings.contact_email}`} className="flex items-center gap-2 hover:text-white transition-colors">
+              <FaEnvelope className="text-[10px]" /> {siteSettings.contact_email}
+            </a>
+          </div>
+          <div className="flex gap-4 items-center">
+            <span className="text-white/60">Follow Us:</span>
+            {siteSettings.facebook_url && <a href={siteSettings.facebook_url} target="_blank" rel="noopener noreferrer" className="hover:text-white transition-colors"><FaFacebookF /></a>}
+            {siteSettings.twitter_url && <a href={siteSettings.twitter_url} target="_blank" rel="noopener noreferrer" className="hover:text-white transition-colors"><FaTwitter /></a>}
+            {siteSettings.youtube_url && <a href={siteSettings.youtube_url} target="_blank" rel="noopener noreferrer" className="hover:text-white transition-colors"><FaYoutube /></a>}
+            {siteSettings.linkedin_url && <a href={siteSettings.linkedin_url} target="_blank" rel="noopener noreferrer" className="hover:text-white transition-colors"><FaLinkedinIn /></a>}
+            {siteSettings.instagram_url && <a href={siteSettings.instagram_url} target="_blank" rel="noopener noreferrer" className="hover:text-white transition-colors"><FaInstagram /></a>}
+          </div>
+        </div>
+      </div>
+
       <header
-        className={`fixed top-0 left-0 w-full z-50 transition-all duration-300 ${scrolled
-            ? 'bg-white/95 backdrop-blur-xl shadow-lg shadow-slate-200/50 py-3 border-b border-slate-100'
-            : 'bg-white/80 backdrop-blur-md py-5 border-b border-slate-100/50'
+        className={`fixed left-0 w-full z-50 transition-all duration-300 ${scrolled
+            ? 'top-0 bg-white/95 backdrop-blur-xl shadow-lg shadow-slate-200/50 py-3 border-b border-slate-100'
+            : 'top-[32px] bg-white/80 backdrop-blur-md py-4 border-b border-slate-100/50'
           }`}
       >
-        <div className="w-full max-w-[1600px] mx-auto px-4 xl:px-6 flex items-center justify-between">
+        <div className="w-full max-w-full mx-auto px-2 lg:px-4 xl:px-6 flex items-center justify-between">
           {/* Logo Section */}
-          <Link to="/" className="flex items-center gap-3 shrink-0 max-w-[40%] xl:max-w-[35%] mr-8 xl:mr-16">
+          <Link to="/" className="flex items-center gap-3 shrink-0 mr-2 xl:mr-4"
+            style={{ zoom: `${siteSettings.logo_zoom || 100}%`, transformOrigin: 'left center' }}>
             <img
               src={siteSettings.site_logo}
               alt="Site Logo"
-              className="w-16 h-16 md:w-20 md:h-20 object-contain shrink-0"
+              className="h-14 md:h-16 w-auto object-contain shrink-0"
               onError={(e) => {
                 e.target.src = "/assets/images/favicon.png";
               }}
             />
-            <div className="hidden md:flex flex-col justify-center min-w-0">
-              <span className="text-lg xl:text-xl font-extrabold bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent font-poppins truncate pr-4">
-                {siteSettings.site_name.split(' ')[0]}
-              </span>
-              <span className="text-xs xl:text-sm font-bold text-slate-600 leading-tight whitespace-pre-line mt-0.5">
-                {siteSettings.site_name.substring(siteSettings.site_name.indexOf(' ') + 1)}
-              </span>
-            </div>
           </Link>
 
           {/* Desktop Navigation */}
-          <nav className="hidden lg:flex flex-1 justify-end items-center gap-3.5 xl:gap-5">
+          <nav className="hidden lg:flex flex-1 justify-end items-center gap-2 xl:gap-3"
+            style={{ zoom: `${siteSettings.menu_zoom || 100}%`, transformOrigin: 'right center' }}>
             {navItems.map((item, idx) => {
               if (item.dropdown) {
                 return (
@@ -270,7 +294,9 @@ export default function Navbar() {
               <div className="flex items-center justify-between mb-6 border-b border-slate-100 pb-4">
                 <div>
                   <h3 className="text-lg font-bold text-dark font-poppins">Navigation Menu</h3>
-                  <p className="text-xs text-slate-500"><span dangerouslySetInnerHTML={{ __html: siteSettings.site_name }}></span ></p>
+                  {siteSettings.site_name && (
+                    <p className="text-xs text-slate-500"><span dangerouslySetInnerHTML={{ __html: siteSettings.site_name }}></span></p>
+                  )}
                 </div>
                 <button
                   onClick={() => setMobileMenuOpen(false)}

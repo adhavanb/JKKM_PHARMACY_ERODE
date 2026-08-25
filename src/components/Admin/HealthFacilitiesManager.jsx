@@ -127,7 +127,8 @@ export default function HealthFacilitiesManager({ activeSubTab = 'quality-health
 
   useEffect(() => {
     fetchData();
-  }, [fetchData]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const triggerToast = (msg, type = 'success') => {
     setSaveStatus({ success: type === 'success', message: msg });
@@ -624,8 +625,7 @@ export default function HealthFacilitiesManager({ activeSubTab = 'quality-health
                 }`}
               >
                 <div className="w-full flex justify-between items-center text-xs">
-                  <span className="text-[10px] font-extrabold uppercase tracking-widest text-primary bg-primary/10 px-3 py-1 rounded-full">
-                    {staff.badge}
+                  <span className="text-[10px] font-extrabold uppercase tracking-widest text-primary bg-primary/10 px-3 py-1 rounded-full" dangerouslySetInnerHTML={{ __html: staff.badge }}>
                   </span>
                   <button
                     onClick={() => handleItemAction('medical-staff', 'toggle', { id: staff.id })}
@@ -637,14 +637,18 @@ export default function HealthFacilitiesManager({ activeSubTab = 'quality-health
                   </button>
                 </div>
 
-                <div className="w-20 h-20 rounded-full bg-primary/10 flex items-center justify-center border-4 border-white shadow-md text-primary text-2xl font-bold my-2">
-                  <UserCheck className="w-8 h-8" />
+                <div className="w-20 h-20 rounded-full bg-primary/10 flex items-center justify-center border-4 border-white shadow-md text-primary overflow-hidden my-2 shrink-0">
+                  {staff.icon && !staff.icon.startsWith('Fa') ? (
+                    <img src={staff.icon} alt={staff.name} className="w-full h-full object-cover" />
+                  ) : (
+                    <UserCheck className="w-8 h-8" />
+                  )}
                 </div>
 
                 <div>
-                  <h3 className="text-base font-bold font-poppins text-slate-900">{staff.name}</h3>
-                  <p className="text-slate-500 text-xs font-semibold mt-0.5">{staff.degree}</p>
-                  <p className="text-[11px] text-slate-400 mt-1">{staff.role}</p>
+                  <h3 className="text-base font-bold font-poppins text-slate-900" dangerouslySetInnerHTML={{ __html: staff.name }}></h3>
+                  <p className="text-slate-500 text-xs font-semibold mt-0.5" dangerouslySetInnerHTML={{ __html: staff.degree }}></p>
+                  <p className="text-[11px] text-slate-400 mt-1" dangerouslySetInnerHTML={{ __html: staff.role }}></p>
                 </div>
 
                 <div className="w-full flex items-center justify-between pt-3 border-t border-slate-200/60 text-xs">
@@ -823,10 +827,11 @@ export default function HealthFacilitiesManager({ activeSubTab = 'quality-health
               <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
                 Section Heading
               </label>
-              <FloatingRichText
+              <input
+                type="text"
                 value={digitalHealth.title || ''}
                 onChange={(e) => setDigitalHealth({ ...digitalHealth, title: e.target.value })}
-                className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-xs font-bold"
+                className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-xs font-bold focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none"
                 required
               />
             </div>
@@ -849,10 +854,11 @@ export default function HealthFacilitiesManager({ activeSubTab = 'quality-health
                 <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
                   Action Button Text
                 </label>
-                <FloatingRichText
+                <input
+                  type="text"
                   value={digitalHealth.button_text || ''}
                   onChange={(e) => setDigitalHealth({ ...digitalHealth, button_text: e.target.value })}
-                  className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-xs font-medium"
+                  className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-xs font-medium focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none"
                   placeholder="Access Health Portal"
                   required
                 />
@@ -1306,7 +1312,8 @@ export default function HealthFacilitiesManager({ activeSubTab = 'quality-health
                 <>
                   <div>
                     <label className="block font-bold text-slate-700 mb-1">Role Badge</label>
-                    <FloatingRichText
+                    <input
+                      type="text"
                       value={activeModal.item.badge || activeModal.item.button_text || ''}
                       onChange={(e) =>
                         setActiveModal({
@@ -1314,14 +1321,15 @@ export default function HealthFacilitiesManager({ activeSubTab = 'quality-health
                           item: { ...activeModal.item, badge: e.target.value, button_text: e.target.value }
                         })
                       }
-                      className="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs font-bold"
+                      className="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs font-bold focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none"
                       placeholder="e.g. Campus Doctor / Nursing Staff"
                       required
                     />
                   </div>
                   <div>
                     <label className="block font-bold text-slate-700 mb-1">Staff Name</label>
-                    <FloatingRichText
+                    <input
+                      type="text"
                       value={activeModal.item.name || activeModal.item.title || ''}
                       onChange={(e) =>
                         setActiveModal({
@@ -1329,14 +1337,15 @@ export default function HealthFacilitiesManager({ activeSubTab = 'quality-health
                           item: { ...activeModal.item, name: e.target.value, title: e.target.value }
                         })
                       }
-                      className="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs font-bold"
+                      className="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs font-bold focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none"
                       placeholder="e.g. Dr. U. Manikandan"
                       required
                     />
                   </div>
                   <div>
                     <label className="block font-bold text-slate-700 mb-1">Qualification / Degree</label>
-                    <FloatingRichText
+                    <input
+                      type="text"
                       value={activeModal.item.degree || activeModal.item.subtitle || ''}
                       onChange={(e) =>
                         setActiveModal({
@@ -1344,14 +1353,15 @@ export default function HealthFacilitiesManager({ activeSubTab = 'quality-health
                           item: { ...activeModal.item, degree: e.target.value, subtitle: e.target.value }
                         })
                       }
-                      className="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs"
+                      className="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none"
                       placeholder="e.g. MBBS / M.Sc. (Nursing)"
                       required
                     />
                   </div>
                   <div>
                     <label className="block font-bold text-slate-700 mb-1">Designation</label>
-                    <FloatingRichText
+                    <input
+                      type="text"
                       value={activeModal.item.role || activeModal.item.description || ''}
                       onChange={(e) =>
                         setActiveModal({
@@ -1359,10 +1369,35 @@ export default function HealthFacilitiesManager({ activeSubTab = 'quality-health
                           item: { ...activeModal.item, role: e.target.value, description: e.target.value }
                         })
                       }
-                      className="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs"
+                      className="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none"
                       placeholder="e.g. Medical Officer / Healthcare Nursing Officer"
                       required
                     />
+                  </div>
+                  <div>
+                    <label className="block font-bold text-slate-700 mb-1">Image URL / Upload</label>
+                    <div className="flex gap-2">
+                      <input
+                        type="text"
+                        value={activeModal.item.image_url || activeModal.item.icon || ''}
+                        onChange={(e) =>
+                          setActiveModal({
+                            ...activeModal,
+                            item: { ...activeModal.item, image_url: e.target.value, icon: e.target.value }
+                          })
+                        }
+                        className="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs font-mono focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none"
+                        placeholder="/assets/images/..."
+                      />
+                       <button
+                          type="button"
+                          onClick={() => setShowCropper(true)}
+                          className="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl cursor-pointer flex items-center gap-1 shrink-0 text-xs font-sans"
+                        >
+                          <Upload className="w-3.5 h-3.5" />
+                          <span>Upload & Crop</span>
+                        </button>
+                      </div>
                   </div>
                 </>
               )}
@@ -1448,7 +1483,8 @@ export default function HealthFacilitiesManager({ activeSubTab = 'quality-health
                 <>
                   <div>
                     <label className="block font-bold text-slate-700 mb-1">Photo Caption</label>
-                    <FloatingRichText
+                    <input
+                      type="text"
                       value={activeModal.item.caption || activeModal.item.title || ''}
                       onChange={(e) =>
                         setActiveModal({
@@ -1456,15 +1492,16 @@ export default function HealthFacilitiesManager({ activeSubTab = 'quality-health
                           item: { ...activeModal.item, caption: e.target.value, title: e.target.value }
                         })
                       }
-                      className="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs font-bold"
-                      placeholder="e.g. Campus Medical Clinic"
+                      className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-xs font-medium focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none"
+                      placeholder="e.g. 24/7 Pharmacy Setup"
                       required
                     />
                   </div>
                   <div>
                     <label className="block font-bold text-slate-700 mb-1">Image URL / Upload</label>
                     <div className="flex gap-2">
-                      <FloatingRichText
+                      <input
+                        type="text"
                         value={activeModal.item.image_url || ''}
                         onChange={(e) =>
                           setActiveModal({
@@ -1472,7 +1509,7 @@ export default function HealthFacilitiesManager({ activeSubTab = 'quality-health
                             item: { ...activeModal.item, image_url: e.target.value }
                           })
                         }
-                        className="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs font-mono"
+                        className="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs font-mono focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none"
                         placeholder="/assets/images/..."
                         required
                       />
@@ -1486,19 +1523,7 @@ export default function HealthFacilitiesManager({ activeSubTab = 'quality-health
                         </button>
                       </div>
                     </div>
-                    {showCropper && (
-                      <ImageCropUploader
-                        currentImage={activeModal.item.image_url}
-                        onUploadComplete={(url) => {
-                          setActiveModal({
-                            ...activeModal,
-                            item: { ...activeModal.item, image_url: url }
-                          });
-                          setShowCropper(false);
-                        }}
-                        onClose={() => setShowCropper(false)}
-                      />
-                    )}
+
                   {activeModal.item.image_url && (
                     <div className="h-32 rounded-xl overflow-hidden border border-slate-200">
                       <img
@@ -1533,6 +1558,20 @@ export default function HealthFacilitiesManager({ activeSubTab = 'quality-health
             </form>
           </div>
         </div>
+      )}
+
+      {showCropper && activeModal && (
+        <ImageCropUploader
+          currentImage={activeModal.item.image_url || activeModal.item.icon}
+          onUploadComplete={(url) => {
+            setActiveModal({
+              ...activeModal,
+              item: { ...activeModal.item, image_url: url, icon: url }
+            });
+            setShowCropper(false);
+          }}
+          onClose={() => setShowCropper(false)}
+        />
       )}
     </div>
   );

@@ -14,7 +14,8 @@ $settings_key = 'main_menu';
 $defaultMenu = [
     ['name' => 'Home', 'path' => '/'],
     ['name' => 'About Us', 'dropdown' => [
-        ['name' => 'Vision & Mission', 'path' => '/about/vision-mission'],
+        ['name' => 'Our Vision', 'path' => '/about/vision'],
+        ['name' => 'Our Mission', 'path' => '/about/mission'],
         ['name' => "Founder's Message", 'path' => '/about/founder-message'],
         ['name' => "Chairman's Message", 'path' => '/about/chairman-message'],
         ['name' => "Secretary's Message", 'path' => '/about/secretary-message'],
@@ -35,11 +36,13 @@ $defaultMenu = [
     ['name' => 'Quality & Committees', 'dropdown' => [
         ['name' => 'Institutional Innovation Council (IIC)', 'path' => '/research/iic'],
         ['name' => 'IQAC Composition', 'path' => '/iqac/iqac'],
+        ['name' => 'MoU Meeting', 'path' => '/iqac/mou'],
         ['name' => 'NAAC Certifications', 'path' => '/iqac/naac'],
         ['name' => 'NIRF Cycle Reports', 'path' => '/nirf'],
         ['name' => 'RTI Disclosures', 'path' => '/iqac/rti'],
         ['name' => 'Anti Ragging Cell', 'path' => '/committees/anti-ragging'],
         ['name' => 'Sexual Harassment Committee', 'path' => '/committees/sexual-harassment'],
+        ['name' => 'Internal Complaints Committee', 'path' => '/committees/internal-complaints'],
         ['name' => 'SC/ST Cell Committee', 'path' => '/committees/sc-st'],
         ['name' => 'Grievance Redressal', 'path' => '/committees/grievance-redressal'],
         ['name' => 'Health & Ambulance Facilities', 'path' => '/committees/health-facilities']

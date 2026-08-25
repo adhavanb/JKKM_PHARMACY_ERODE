@@ -218,6 +218,15 @@ if ($method === 'GET') {
             $response['mom'] = $pdo->query($momQuery)->fetchAll(PDO::FETCH_ASSOC);
         }
 
+        // 5b. MoU Meetings (MOU)
+        if ($type === 'all' || $type === 'mou') {
+            $mouQuery = "SELECT id, title, description, file_path, original_name, display_order 
+                         FROM documents 
+                         WHERE category = 'MoU Meeting' 
+                         ORDER BY display_order ASC, id ASC";
+            $response['mou'] = $pdo->query($mouQuery)->fetchAll(PDO::FETCH_ASSOC);
+        }
+
         // 6. NAAC Certifications
         if ($type === 'all' || $type === 'naac') {
             $naacQuery = "SELECT id, title, description, file_path, original_name, display_order 
@@ -444,10 +453,11 @@ if ($method === 'POST') {
             }
         }
 
-        // --- 6. DOCUMENTS CRUD (MOM, NAAC, RTI, NIRF in documents table) ---
-        if (in_array($section, ['mom', 'naac', 'rti_doc', 'nirf'])) {
+        // --- 6. DOCUMENTS CRUD (MOM, MOU, NAAC, RTI, NIRF in documents table) ---
+        if (in_array($section, ['mom', 'mou', 'naac', 'rti_doc', 'nirf'])) {
             $catMap = [
                 'mom' => 'IQAC MOM',
+                'mou' => 'MoU Meeting',
                 'naac' => 'NAAC',
                 'rti_doc' => 'RTI',
                 'nirf' => 'NIRF'

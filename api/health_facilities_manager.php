@@ -60,9 +60,9 @@ function autoSeedHealthFacilitiesData($pdo) {
                 'Emergency Care', 
                 'Immediate response team available round the clock. Equipped with a dedicated ambulance for rapid transit to partner multi-specialty hospitals during critical emergencies.',
                 'Emergency Hotline',
-                '+91 99524 79006',
+                '+91 97893 39900',
                 'Call Now',
-                'tel:+919952479006'
+                'tel:+919789339900'
             )
         ");
         $stmtIns->execute();
@@ -233,9 +233,9 @@ if ($method === 'GET') {
                 'title' => 'Emergency Care',
                 'content_text' => 'Immediate response team available round the clock. Equipped with a dedicated ambulance...',
                 'hotline_label' => 'Emergency Hotline',
-                'hotline_number' => '+91 99524 79006',
+                'hotline_number' => '+91 97893 39900',
                 'button_text' => 'Call Now',
-                'button_link' => 'tel:+919952479006'
+                'button_link' => 'tel:+919789339900'
             ];
         }
 
@@ -352,9 +352,9 @@ if ($method === 'POST') {
             $title = trim($input['title'] ?? 'Emergency Care');
             $contentText = trim($input['content_text'] ?? '');
             $hotlineLabel = trim($input['hotline_label'] ?? 'Emergency Hotline');
-            $hotlineNumber = trim($input['hotline_number'] ?? '+91 99524 79006');
+            $hotlineNumber = trim($input['hotline_number'] ?? '+91 97893 39900');
             $buttonText = trim($input['button_text'] ?? 'Call Now');
-            $buttonLink = trim($input['button_link'] ?? 'tel:+919952479006');
+            $buttonLink = trim($input['button_link'] ?? 'tel:+919789339900');
 
             $stmt = $pdo->prepare("
                 INSERT INTO page_content (page_key, section_key, title, content_text, subtitle, person_name, button_text, button_link)

@@ -1,6 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useLocation, useNavigate } from 'react-router-dom';
+import Skeleton from '../components/UI/Skeleton';
+import SmartImage from '../components/UI/SmartImage';
+import { useParallelFetch } from '../utils/useFetch';
 
 const defaultTabs = [
   {
@@ -25,65 +28,58 @@ export default function Research() {
   const [dbObjectivesMap, setDbObjectivesMap] = useState({});
   const [tabs, setTabs] = useState(defaultTabs);
 
+  const { results, loading: apiLoading } = useParallelFetch([
+    '/api/content.php?page_key=research',
+    '/api/page_items.php?page_key=research&public=true',
+    '/api/menu_settings.php'
+  ]);
+
   useEffect(() => {
-    fetch('/api/content.php?page_key=research')
-      .then((res) => res.json())
-      .then((resData) => {
-        if (resData.status === 'success' && Array.isArray(resData.data)) {
-          const map = {};
-          resData.data.forEach((item) => {
-            map[item.section_key] = item;
-          });
-          setDbContentMap(map);
-        }
-      })
-      .catch(() => {});
+    if (!results || results.every(r => r === null)) return;
+    const [contentRes, itemsRes, menuRes] = results;
 
-    fetch('/api/page_items.php?page_key=research&public=true')
-      .then((res) => res.json())
-      .then((resData) => {
-        if (resData.status === 'success' && Array.isArray(resData.data)) {
-          const map = {};
-          resData.data.forEach((item) => {
-            if (!map[item.section_key]) map[item.section_key] = [];
-            map[item.section_key].push(item);
-          });
-          setDbObjectivesMap(map);
-        }
-      })
-      .catch(() => {});
+    if (contentRes && contentRes.status === 'success' && Array.isArray(contentRes.data)) {
+      const map = {};
+      contentRes.data.forEach((item) => {
+        map[item.section_key] = item;
+      });
+      setDbContentMap(map);
+    }
 
-    // Fetch dynamic submenus from Menu Builder
-    fetch('/api/menu_settings.php')
-      .then(res => res.json())
-      .then(data => {
-        if (data.status === 'success' && Array.isArray(data.data)) {
-          const parent = data.data.find(item => 
-            item.name.toLowerCase().includes('research') || 
-            (item.dropdown && item.dropdown.some(sub => sub.path.startsWith('/research/')))
-          );
-          if (parent && Array.isArray(parent.dropdown)) {
-            const dynamicTabs = parent.dropdown.map(sub => {
-              const tabId = sub.path.split('/').pop();
-              // Check if it is a main separate page or a tab page
-              if (tabId === 'iic') return null; // skip IIC since it has its own page
-              const existing = defaultTabs.find(t => t.id === tabId);
-              if (existing) {
-                return { ...existing, name: sub.name };
-              }
-              return {
-                id: tabId,
-                sectionKey: `research-${tabId}`,
-                name: sub.name,
-                title: sub.name
-              };
-            }).filter(Boolean);
-            setTabs(dynamicTabs);
+    if (itemsRes && itemsRes.status === 'success' && Array.isArray(itemsRes.data)) {
+      const map = {};
+      itemsRes.data.forEach((item) => {
+        if (!map[item.section_key]) map[item.section_key] = [];
+        map[item.section_key].push(item);
+      });
+      setDbObjectivesMap(map);
+    }
+
+    if (menuRes && menuRes.status === 'success' && Array.isArray(menuRes.data)) {
+      const parent = menuRes.data.find(item => 
+        item.name.toLowerCase().includes('research') || 
+        (item.dropdown && item.dropdown.some(sub => sub.path.startsWith('/research/')))
+      );
+      if (parent && Array.isArray(parent.dropdown)) {
+        const dynamicTabs = parent.dropdown.map(sub => {
+          const tabId = sub.path.split('/').pop();
+          // Check if it is a main separate page or a tab page
+          if (tabId === 'iic') return null; // skip IIC since it has its own page
+          const existing = defaultTabs.find(t => t.id === tabId);
+          if (existing) {
+            return { ...existing, name: sub.name };
           }
-        }
-      })
-      .catch(() => {});
-  }, []);
+          return {
+            id: tabId,
+            sectionKey: `research-${tabId}`,
+            name: sub.name,
+            title: sub.name
+          };
+        }).filter(Boolean);
+        setTabs(dynamicTabs);
+      }
+    }
+  }, [results]);
 
   useEffect(() => {
     const pathSegments = location.pathname.split('/');
@@ -152,59 +148,69 @@ export default function Research() {
             exit={{ opacity: 0, y: -15 }}
             className="bg-white border border-slate-100 rounded-[2.5rem] p-8 sm:p-12 shadow-xl shadow-slate-100"
           >
-            <h3 className="text-2xl font-bold font-poppins text-dark border-l-4 border-primary pl-4 mb-6">
-              {dynamicRecord?.title || selectedTab.title}
-            </h3>
-
-            {dynamicRecord?.image_url && (
-              <div className="mb-8 rounded-3xl overflow-hidden shadow-lg border border-slate-100">
-                <img src={dynamicRecord.image_url} alt="Cover" className="w-full h-auto object-cover max-h-96" />
+            {apiLoading ? (
+              <div className="flex flex-col gap-6">
+                <Skeleton type="text" lines={1} />
+                <Skeleton type="image" aspectRatio="16/9" />
+                <Skeleton type="text" lines={5} />
               </div>
-            )}
+            ) : (
+              <>
+                <h3 className="text-2xl font-bold font-poppins text-dark border-l-4 border-primary pl-4 mb-6">
+                  {dynamicRecord?.title || selectedTab.title}
+                </h3>
 
-            {dynamicRecord?.content_text && (
-              <div
-                className="flex flex-col gap-6 text-slate-600 text-base leading-relaxed mb-8 pb-8 border-b border-slate-100"
-                style={{ wordBreak: 'break-word', overflowWrap: 'break-word' }}
-                dangerouslySetInnerHTML={{
-                  __html: dynamicRecord.content_text
-                    .replace(/&nbsp;/g, ' ')
-                    .replace(/\u00a0/g, ' ')
-                }}
-              />
-            )}
-            
-            {(objectivesList && objectivesList.length > 0) && (
-              <div className="bg-primary/5 p-6 rounded-2xl border border-primary/10 mb-8">
-                <h4 className="font-bold text-dark font-poppins text-sm uppercase tracking-wider mb-3">
-                  {selectedTab.id === 'e-cell' ? 'Activities & Support' : 'Key Cell Objectives'}
-                </h4>
-                <ul className="list-disc pl-4 flex flex-col gap-2 text-sm text-slate-600">
-                  {objectivesList.map((obj) => (
-                    <li key={obj.id}><span dangerouslySetInnerHTML={{ __html: obj.title }}></span></li>
-                  ))}
-                </ul>
-              </div>
-            )}
+                {dynamicRecord?.image_url && (
+                  <div className="mb-8 rounded-3xl overflow-hidden shadow-lg border border-slate-100">
+                    <SmartImage src={dynamicRecord.image_url} alt="Cover" aspectRatio="16/9" className="hover:scale-105 transition-transform duration-500" />
+                  </div>
+                )}
 
-            {dynamicRecord?.secondary_content && (
-              <div className="flex flex-col gap-6 text-slate-600 text-base leading-relaxed mb-8"><span dangerouslySetInnerHTML={{ __html: dynamicRecord.secondary_content.replace(/&nbsp;/g, ' ') }}></span></div>
-            )}
+                {dynamicRecord?.content_text && (
+                  <div
+                    className="flex flex-col gap-6 text-slate-600 text-base leading-relaxed mb-8 pb-8 border-b border-slate-100"
+                    style={{ wordBreak: 'break-word', overflowWrap: 'break-word' }}
+                    dangerouslySetInnerHTML={{
+                      __html: dynamicRecord.content_text
+                        .replace(/&nbsp;/g, ' ')
+                        .replace(/\u00a0/g, ' ')
+                    }}
+                  />
+                )}
+                
+                {(objectivesList && objectivesList.length > 0) && (
+                  <div className="bg-primary/5 p-6 rounded-2xl border border-primary/10 mb-8">
+                    <h4 className="font-bold text-dark font-poppins text-sm uppercase tracking-wider mb-3">
+                      {selectedTab.id === 'e-cell' ? 'Activities & Support' : 'Key Cell Objectives'}
+                    </h4>
+                    <ul className="list-disc pl-4 flex flex-col gap-2 text-sm text-slate-600">
+                      {objectivesList.map((obj) => (
+                        <li key={obj.id}><span dangerouslySetInnerHTML={{ __html: obj.title }}></span></li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
 
-            {(dynamicRecord?.button_link || dynamicRecord?.button_text) && (
-              <div className="mt-8 pt-8 border-t border-slate-100 flex justify-center">
-                <a 
-                  href={dynamicRecord.button_link || '#'} 
-                  target="_blank" 
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-2 px-8 py-3 bg-gradient-to-r from-primary to-indigo-600 text-white font-bold rounded-2xl shadow-lg shadow-primary/30 hover:shadow-xl hover:shadow-primary/40 transition-all hover:-translate-y-0.5"
-                >
-                  <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-                  </svg>
-                  {dynamicRecord.button_text || 'Download PDF'}
-                </a>
-              </div>
+                {dynamicRecord?.secondary_content && (
+                  <div className="flex flex-col gap-6 text-slate-600 text-base leading-relaxed mb-8"><span dangerouslySetInnerHTML={{ __html: dynamicRecord.secondary_content.replace(/&nbsp;/g, ' ') }}></span></div>
+                )}
+
+                {(dynamicRecord?.button_link || dynamicRecord?.button_text) && (
+                  <div className="mt-8 pt-8 border-t border-slate-100 flex justify-center">
+                    <a 
+                      href={dynamicRecord.button_link || '#'} 
+                      target="_blank" 
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-2 px-8 py-3 bg-gradient-to-r from-primary to-indigo-600 text-white font-bold rounded-2xl shadow-lg shadow-primary/30 hover:shadow-xl hover:shadow-primary/40 transition-all hover:-translate-y-0.5"
+                    >
+                      <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                      </svg>
+                      {dynamicRecord.button_text || 'Download PDF'}
+                    </a>
+                  </div>
+                )}
+              </>
             )}
           </motion.div>
         </AnimatePresence>

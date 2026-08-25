@@ -1,32 +1,54 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { FaSearchPlus, FaTimes, FaPlay, FaImage, FaVideo } from 'react-icons/fa';
+import Skeleton from '../components/UI/Skeleton';
+import SmartImage from '../components/UI/SmartImage';
+import { getCache, setCache } from '../utils/apiCache';
 
 const videoGalleryItems = [];
 
-const photoCategories = ['All'];
-
 export default function Gallery() {
-  const [activeTab, setActiveTab] = useState('photos'); // 'photos' or 'videos'
+  const [activeTab, setActiveTab] = useState('photos');
   const [selectedPhotoCategory, setSelectedPhotoCategory] = useState('All');
-  const [activeMedia, setActiveMedia] = useState(null); // { type: 'photo' | 'video', url: string, title: string }
+  const [activeMedia, setActiveMedia] = useState(null);
   const [photoGalleryItems, setPhotoGalleryItems] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  const photoCategories = useMemo(() => {
+    return ['All', ...new Set(photoGalleryItems.map(item => item.category).filter(Boolean))];
+  }, [photoGalleryItems]);
 
   React.useEffect(() => {
-    fetch('/api/gallery.php')
-      .then(res => res.json())
-      .then(data => {
-        if (data.status === 'success') {
-          const fetchedGallery = data.data.map(item => ({
-            id: item.id,
-            category: item.category,
-            title: item.title,
-            image: item.image_url
-          }));
-          setPhotoGalleryItems(fetchedGallery);
-        }
-      })
-      .catch(err => console.error("Failed to fetch gallery:", err));
+    const controller = new AbortController();
+    let alive = true;
+    const url = '/api/gallery.php';
+    const cached = getCache(url);
+
+    const process = (data) => {
+      if (!alive) return;
+      if (data.status === 'success') {
+        const fetchedGallery = data.data.map(item => ({
+          id: item.id,
+          category: item.category,
+          title: item.title,
+          image: item.image_url
+        }));
+        setPhotoGalleryItems(fetchedGallery);
+      }
+      setLoading(false);
+    };
+
+    if (cached) { process(cached); }
+    else {
+      fetch(url, { signal: controller.signal })
+        .then(res => res.json())
+        .then(data => { setCache(url, data); process(data); })
+        .catch(err => {
+          if (err.name === 'AbortError') return;
+          if (alive) setLoading(false);
+        });
+    }
+    return () => { alive = false; controller.abort(); };
   }, []);
 
   const filteredPhotos = selectedPhotoCategory === 'All'
@@ -88,6 +110,13 @@ export default function Gallery() {
             </div>
 
             {/* Masonry Pinterest Layout */}
+            {loading ? (
+              <Skeleton type="gallery-grid" count={8} />
+            ) : filteredPhotos.length === 0 ? (
+              <div className="text-center py-20 text-slate-500">
+                <p className="text-lg font-medium">No photos found in this category.</p>
+              </div>
+            ) : (
             <div className="max-w-7xl mx-auto columns-1 sm:columns-2 lg:columns-3 xl:columns-4 gap-6 space-y-6">
               {filteredPhotos.map((item) => (
                 <motion.div
@@ -96,11 +125,12 @@ export default function Gallery() {
                   onClick={() => setActiveMedia({ type: 'photo', url: item.image, title: item.title, category: item.category })}
                   className="break-inside-avoid relative w-full mb-6 rounded-3xl overflow-hidden cursor-pointer group shadow-sm hover:shadow-xl transition-all duration-300 border border-slate-100 bg-slate-50 flex flex-col"
                 >
-                  <img
+                  <SmartImage
                     src={item.image}
                     alt={item.title}
-                    className="w-full h-auto object-cover max-h-[360px] group-hover:scale-[1.02] transition-transform duration-500 rounded-3xl"
-                    loading="lazy"
+                    aspectRatio="auto"
+                    containerClassName="w-full h-auto rounded-3xl overflow-hidden"
+                    className="w-full object-cover max-h-[360px] group-hover:scale-[1.02] transition-transform duration-500"
                   />
                   <div className="absolute inset-0 bg-dark/70 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex flex-col justify-end p-6 text-white rounded-3xl z-10">
                     <span className="text-[9px] uppercase font-bold tracking-wider text-accent bg-accent/20 px-2.5 py-1 rounded-md w-fit"><span dangerouslySetInnerHTML={{ __html: item.category }}></span ></span>
@@ -112,6 +142,7 @@ export default function Gallery() {
                 </motion.div>
               ))}
             </div>
+            )}
           </motion.div>
         )}
 
@@ -158,10 +189,12 @@ export default function Gallery() {
                 {/* Content */}
                 {activeMedia.type === 'photo' ? (
                   <>
-                    <img
+                    <SmartImage
                       src={activeMedia.url}
                       alt={activeMedia.title}
-                      className="w-full h-auto max-h-[75vh] object-contain"
+                      aspectRatio="auto"
+                      containerClassName="w-full h-auto max-h-[75vh]"
+                      className="object-contain"
                     />
                     <div className="absolute bottom-0 w-full p-6 bg-gradient-to-t from-black via-black/80 to-transparent">
                       <span className="text-[10px] uppercase font-bold tracking-widest text-accent bg-accent/20 px-3 py-1 rounded-full w-fit mb-2 block"><span dangerouslySetInnerHTML={{ __html: activeMedia.category }}></span ></span>

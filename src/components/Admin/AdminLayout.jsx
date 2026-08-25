@@ -357,7 +357,7 @@ export default function AdminLayout({
         { id: 'campus-transport', label: 'Transportation Services' },
         { id: 'campus-canteen', label: 'Canteen & Catering' },
         { id: 'campus-sports', label: 'Sports & Athletics' },
-        { id: 'campus-nss', label: 'NSS (National Service Scheme)' },
+        { id: 'campus-national-service', label: 'NSS (National Service Scheme)' },
         { id: 'campus-alumni', label: 'Alumni Association' },
         { id: 'campus-feedback', label: 'Feedback Forms' },
         { id: 'gallery', label: 'Campus Gallery' }

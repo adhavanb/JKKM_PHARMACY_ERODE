@@ -4,6 +4,8 @@ import { FaDownload, FaPlane, FaDollarSign, FaFileSignature, FaUserCheck, FaNote
 import { Link } from 'react-router-dom';
 import AdmissionHub from './AdmissionHub';
 
+import { AdmissionSkeleton } from '../components/UI/PageSkeleton';
+
 export default function Admission() {
   const [activeTab, setActiveTab] = useState('fees');
   const [openFaq, setOpenFaq] = useState(null);
@@ -16,6 +18,18 @@ export default function Admission() {
     eligibility: []
   });
   const [loading, setLoading] = useState(true);
+  const [prospectusLink, setProspectusLink] = useState('/assets/Files/PROSPECTUS.pdf');
+
+  useEffect(() => {
+    fetch('/api/documents.php?category=Prospectus')
+      .then(res => res.json())
+      .then(resData => {
+        if (resData.status === 'success' && Array.isArray(resData.data) && resData.data.length > 0) {
+          setProspectusLink(resData.data[0].file_path || '/assets/Files/PROSPECTUS.pdf');
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     fetch('/api/admission_settings.php')
@@ -38,11 +52,7 @@ export default function Admission() {
   const { fees = [], steps = [], facilities = [], faqs = [], eligibility = [], reservation, refund } = admissionData;
 
   if (loading) {
-    return (
-      <div className="min-h-screen bg-transparent py-20 px-6 flex items-center justify-center">
-        <div className="text-slate-500 font-bold">Loading Admission Information...</div>
-      </div>
-    );
+    return <AdmissionSkeleton />;
   }
 
   return (
@@ -241,7 +251,9 @@ export default function Admission() {
                 <p className="text-slate-500 text-base mt-1">Official annual tuition fees set by statutory regulatory bodies.</p>
               </div>
               <a
-                href="/assets/Files/PROSPECTUS.pdf"
+                href={prospectusLink}
+                target="_blank"
+                rel="noopener noreferrer"
                 className="flex items-center gap-2 px-5 py-3 border border-slate-200 text-slate-700 hover:border-primary hover:text-primary transition-all text-sm font-bold rounded-xl"
               >
                 <FaDownload /> Download Brochure

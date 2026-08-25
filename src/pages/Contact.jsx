@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { FaMapMarkerAlt, FaPhoneAlt, FaEnvelope, FaClock, FaPaperPlane } from 'react-icons/fa';
 
+import { ContactSkeleton } from '../components/UI/PageSkeleton';
+
 export default function Contact() {
   const [formData, setFormData] = useState({ name: '', email: '', phone: '', message: '' });
   const [submitted, setSubmitted] = useState(false);
@@ -65,11 +67,7 @@ export default function Contact() {
     i < arr.length - 1 ? <span key={i}><span dangerouslySetInnerHTML={{ __html: line }}></span ><br /></span> : <span key={i}><span dangerouslySetInnerHTML={{ __html: line }}></span ></span>
   );
 
-  if (loading) return (
-    <div className="min-h-screen flex items-center justify-center">
-      <div className="w-10 h-10 border-4 border-primary border-t-transparent rounded-full animate-spin" />
-    </div>
-  );
+  if (loading) return <ContactSkeleton />;
 
   return (
     <div className="min-h-screen bg-transparent py-12 px-6">

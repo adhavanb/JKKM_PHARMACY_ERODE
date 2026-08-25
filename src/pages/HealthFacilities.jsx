@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { FaUserMd, FaUserNurse, FaAmbulance, FaLaptopMedical, FaHeartbeat, FaStethoscope } from 'react-icons/fa';
+import SmartImage from '../components/UI/SmartImage';
 
 import defaultHealthImg1 from '../../NEW IMG/HEALTH&FACILTY/WhatsApp Image 2026-07-31 at 2.32.01 PM (1).jpeg';
 import defaultHealthImg2 from '../../NEW IMG/HEALTH&FACILTY/WhatsApp Image 2026-07-31 at 2.32.01 PM.jpeg';
@@ -129,17 +130,15 @@ export default function HealthFacilities() {
           initial={{ opacity: 0, y: -10 }}
           animate={{ opacity: 1, y: 0 }}
           className="text-sm font-bold uppercase tracking-widest text-primary bg-primary/10 px-4 py-2 rounded-full"
-        >
-          {header.subtitle || 'Campus Well-being'}
-        </motion.span>
+          dangerouslySetInnerHTML={{ __html: header.subtitle || 'Campus Well-being' }}
+        ></motion.span>
         <motion.h1
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.1 }}
           className="text-4xl sm:text-5xl font-extrabold text-dark mt-6 font-poppins"
-        >
-          {header.title || 'Health Facilities'}
-        </motion.h1>
+          dangerouslySetInnerHTML={{ __html: header.title || 'Health Facilities' }}
+        ></motion.h1>
         <motion.p
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
@@ -157,24 +156,18 @@ export default function HealthFacilities() {
             className="bg-white p-8 sm:p-10 rounded-[2.5rem] shadow-xl shadow-slate-100 border border-slate-100 flex flex-col justify-center relative overflow-hidden"
           >
             <div className="absolute top-0 right-0 w-64 h-64 bg-primary/5 rounded-full blur-3xl -mr-20 -mt-20"></div>
-            <h2 className="text-4xl font-bold font-poppins text-dark mb-4 relative z-10">
-              {dedicated_centre.title || 'Dedicated Health Centre'}
-            </h2>
+            <h2 className="text-4xl font-bold font-poppins text-dark mb-4 relative z-10" dangerouslySetInnerHTML={{ __html: dedicated_centre.title || 'Dedicated Health Centre' }}></h2>
             <p className="text-slate-600 text-base leading-relaxed mb-4 relative z-10 text-justify"><span dangerouslySetInnerHTML={{ __html: dedicated_centre.content_text }}></span ></p>
             <div className="flex gap-4 relative z-10">
               <div className="flex flex-col gap-1 p-4 bg-slate-50 rounded-2xl border border-slate-100 flex-1 text-center">
                 <FaStethoscope className="text-3xl text-primary mx-auto mb-2" />
-                <span className="text-2xl font-bold text-dark">{dedicated_centre.stat1_value || '24/7'}</span>
-                <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">
-                  {dedicated_centre.stat1_label || 'Availability'}
-                </span>
+                <span className="text-2xl font-bold text-dark" dangerouslySetInnerHTML={{ __html: dedicated_centre.stat1_value || '24/7' }}></span>
+                <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider" dangerouslySetInnerHTML={{ __html: dedicated_centre.stat1_label || 'Availability' }}></span>
               </div>
               <div className="flex flex-col gap-1 p-4 bg-slate-50 rounded-2xl border border-slate-100 flex-1 text-center">
                 <FaHeartbeat className="text-3xl text-accent mx-auto mb-2" />
-                <span className="text-2xl font-bold text-dark">{dedicated_centre.stat2_value || 'Free'}</span>
-                <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">
-                  {dedicated_centre.stat2_label || 'Consultation'}
-                </span>
+                <span className="text-2xl font-bold text-dark" dangerouslySetInnerHTML={{ __html: dedicated_centre.stat2_value || 'Free' }}></span>
+                <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider" dangerouslySetInnerHTML={{ __html: dedicated_centre.stat2_label || 'Consultation' }}></span>
               </div>
             </div>
           </motion.div>
@@ -193,26 +186,19 @@ export default function HealthFacilities() {
               <div className="w-16 h-16 bg-white/20 backdrop-blur-md rounded-2xl flex items-center justify-center mb-6">
                 <FaAmbulance className="text-4xl text-white" />
               </div>
-              <h2 className="text-4xl font-bold font-poppins mb-4">
-                {emergency_care.title || 'Emergency Care'}
-              </h2>
+              <h2 className="text-4xl font-bold font-poppins mb-4" dangerouslySetInnerHTML={{ __html: emergency_care.title || 'Emergency Care' }}></h2>
               <p className="text-white/80 text-base leading-relaxed mb-8 max-w-md"><span dangerouslySetInnerHTML={{ __html: emergency_care.content_text }}></span ></p>
             </div>
             <div className="bg-white/10 backdrop-blur-md border border-white/20 p-5 rounded-2xl flex items-center justify-between">
               <div>
-                <span className="block text-sm text-white/70 uppercase tracking-widest font-bold mb-1">
-                  {emergency_care.hotline_label || 'Emergency Hotline'}
-                </span>
-                <span className="text-2xl sm:text-3xl font-bold tracking-wider">
-                  {emergency_care.hotline_number || '+91 99524 79006'}
-                </span>
+                <span className="block text-sm text-white/70 uppercase tracking-widest font-bold mb-1" dangerouslySetInnerHTML={{ __html: emergency_care.hotline_label || 'Emergency Hotline' }}></span>
+                <span className="text-2xl sm:text-3xl font-bold tracking-wider" dangerouslySetInnerHTML={{ __html: emergency_care.hotline_number || '+91 97893 39900' }}></span>
               </div>
               <a
-                href={emergency_care.button_link || 'tel:+919952479006'}
+                href={emergency_care.button_link || 'tel:+919789339900'}
                 className="px-6 py-3 bg-white text-red-600 font-bold rounded-xl text-base hover:shadow-lg transition-shadow"
-              >
-                {emergency_care.button_text || 'Call Now'}
-              </a>
+                dangerouslySetInnerHTML={{ __html: emergency_care.button_text || 'Call Now' }}
+              ></a>
             </div>
           </motion.div>
         </div>
@@ -228,10 +214,10 @@ export default function HealthFacilities() {
               className="bg-white p-8 rounded-[2rem] border border-slate-100 shadow-xl shadow-slate-100/50 flex flex-col items-center text-center"
             >
               <div className="w-36 h-36 rounded-full bg-primary/10 flex items-center justify-center shrink-0 border-4 border-white shadow-lg shadow-primary/20 mb-6 text-primary overflow-hidden">
-                {staff.image_url ? (
-                  <img src={staff.image_url} alt={staff.name} className="w-full h-full object-cover" />
+                {staff.icon && !staff.icon.startsWith('Fa') ? (
+                  <SmartImage src={staff.icon} alt={staff.name} aspectRatio="1/1" containerClassName="w-full h-full rounded-full" className="object-cover" />
                 ) : (
-                  idx === 0 ? <FaUserMd className="text-5xl" /> : <FaUserNurse className="text-5xl" />
+                  staff.icon === 'FaUserMd' || idx === 0 ? <FaUserMd className="text-5xl" /> : <FaUserNurse className="text-5xl" />
                 )}
               </div>
               <div>
@@ -277,18 +263,15 @@ export default function HealthFacilities() {
             <div className="absolute top-0 right-0 w-40 h-40 bg-accent/20 rounded-full blur-3xl"></div>
             <div className="relative z-10 flex flex-col h-full">
               <FaLaptopMedical className="text-4xl text-accent mb-6" />
-              <h3 className="text-3xl font-bold font-poppins mb-4">
-                {digital_health.title || 'Digital Health'}
-              </h3>
+              <h3 className="text-3xl font-bold font-poppins mb-4" dangerouslySetInnerHTML={{ __html: digital_health.title || 'Digital Health' }}></h3>
               <p className="text-slate-400 text-base leading-relaxed mb-8 flex-grow"><span dangerouslySetInnerHTML={{ __html: digital_health.content_text }}></span ></p>
               <a
                 href={digital_health.button_link || 'https://portal.jkkmihscp.org'}
                 target="_blank"
                 rel="noreferrer"
                 className="w-full py-4 bg-white/10 hover:bg-white/20 border border-white/10 rounded-2xl font-bold text-base transition-all backdrop-blur-md text-center block"
-              >
-                {digital_health.button_text || 'Access Health Portal'}
-              </a>
+                dangerouslySetInnerHTML={{ __html: digital_health.button_text || 'Access Health Portal' }}
+              ></a>
             </div>
           </motion.div>
         </div>
@@ -301,12 +284,8 @@ export default function HealthFacilities() {
           className="bg-white p-8 sm:p-10 rounded-[2.5rem] shadow-xl shadow-slate-100 border border-slate-100"
         >
           <div className="text-center mb-8">
-            <h3 className="text-3xl font-bold font-poppins text-dark">
-              {schedule.header.title || 'Daily Health Program'}
-            </h3>
-            <p className="text-slate-500 text-base mt-2">
-              {schedule.header.subtitle || 'Standard operating hours for routine consultations'}
-            </p>
+            <h3 className="text-3xl font-bold font-poppins text-dark" dangerouslySetInnerHTML={{ __html: schedule.header.title || 'Daily Health Program' }}></h3>
+            <p className="text-slate-500 text-base mt-2" dangerouslySetInnerHTML={{ __html: schedule.header.subtitle || 'Standard operating hours for routine consultations' }}></p>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-4 gap-4 text-center">
             {schedule.slots.map((slot, idx) => (
@@ -341,12 +320,8 @@ export default function HealthFacilities() {
           className="bg-white p-8 sm:p-10 rounded-[2.5rem] shadow-xl shadow-slate-100 border border-slate-100"
         >
           <div className="text-center mb-8">
-            <h3 className="text-3xl font-bold font-poppins text-dark">
-              {gallery.header.title || 'Our Medical Infrastructure'}
-            </h3>
-            <p className="text-slate-500 text-base mt-2">
-              {gallery.header.subtitle || 'Glimpses of our campus health facilities.'}
-            </p>
+            <h3 className="text-3xl font-bold font-poppins text-dark" dangerouslySetInnerHTML={{ __html: gallery.header.title || 'Our Medical Infrastructure' }}></h3>
+            <p className="text-slate-500 text-base mt-2" dangerouslySetInnerHTML={{ __html: gallery.header.subtitle || 'Glimpses of our campus health facilities.' }}></p>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {gallery.images.map((img, idx) => (
@@ -354,15 +329,13 @@ export default function HealthFacilities() {
                 key={img.id || idx}
                 className="h-64 rounded-2xl border border-slate-100 overflow-hidden shadow-sm hover:shadow-md transition-shadow"
               >
-                <img
+                <SmartImage
                   src={img.image_url}
                   alt={img.caption || `Health Facility ${idx + 1}`}
-                  className="w-full h-full object-cover hover:scale-105 transition-transform duration-500"
-                  onError={(e) => {
-                    if (idx === 0) e.target.src = defaultHealthImg1;
-                    else if (idx === 1) e.target.src = defaultHealthImg2;
-                    else e.target.src = defaultHealthImg3;
-                  }}
+                  aspectRatio="16/10"
+                  containerClassName="w-full h-full"
+                  className="object-cover hover:scale-105 transition-transform duration-500"
+                  fallbackSrc={idx === 0 ? defaultHealthImg1 : idx === 1 ? defaultHealthImg2 : defaultHealthImg3}
                 />
               </div>
             ))}

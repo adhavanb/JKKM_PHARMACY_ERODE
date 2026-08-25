@@ -14,7 +14,9 @@ $method = $_SERVER['REQUEST_METHOD'];
 $pdo->exec("
     CREATE TABLE IF NOT EXISTS `hero_slides` (
         `id` INT AUTO_INCREMENT PRIMARY KEY,
-        `image_url` TEXT NOT NULL,
+        `image_url` LONGTEXT NOT NULL,
+        `mobile_media_url` LONGTEXT,
+        `media_type` VARCHAR(20) DEFAULT 'image',
         `title` TEXT,
         `subtitle` TEXT,
         `button_text` TEXT,
@@ -25,6 +27,11 @@ $pdo->exec("
         `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 ");
+
+try {
+    $pdo->exec("ALTER TABLE hero_slides ADD COLUMN IF NOT EXISTS mobile_media_url LONGTEXT AFTER image_url");
+    $pdo->exec("ALTER TABLE hero_slides ADD COLUMN IF NOT EXISTS media_type VARCHAR(20) DEFAULT 'image' AFTER mobile_media_url");
+} catch (Exception $e) {}
 
 // GET: List all slides
 if ($method === 'GET') {
@@ -57,18 +64,20 @@ if ($method === 'POST') {
         exit();
     }
 
-    $image_url   = trim($input['image_url'] ?? '');
-    $title       = trim($input['title'] ?? '');
-    $subtitle    = trim($input['subtitle'] ?? '');
-    $button_text = trim($input['button_text'] ?? '');
-    $button_link = trim($input['button_link'] ?? '');
-    $caption     = trim($input['caption'] ?? '');
-    $sort_order  = intval($input['sort_order'] ?? 999);
+    $image_url        = trim($input['image_url'] ?? '');
+    $mobile_media_url = trim($input['mobile_media_url'] ?? '');
+    $media_type       = trim($input['media_type'] ?? 'image');
+    $title            = trim($input['title'] ?? '');
+    $subtitle         = trim($input['subtitle'] ?? '');
+    $button_text      = trim($input['button_text'] ?? '');
+    $button_link      = trim($input['button_link'] ?? '');
+    $caption          = trim($input['caption'] ?? '');
+    $sort_order       = intval($input['sort_order'] ?? 999);
 
     if ($action === 'edit') {
         $id = intval($input['id'] ?? 0);
-        $stmt = $pdo->prepare("UPDATE hero_slides SET image_url=?, title=?, subtitle=?, button_text=?, button_link=?, caption=? WHERE id=?");
-        $stmt->execute([$image_url, $title, $subtitle, $button_text, $button_link, $caption, $id]);
+        $stmt = $pdo->prepare("UPDATE hero_slides SET image_url=?, mobile_media_url=?, media_type=?, title=?, subtitle=?, button_text=?, button_link=?, caption=? WHERE id=?");
+        $stmt->execute([$image_url, $mobile_media_url, $media_type, $title, $subtitle, $button_text, $button_link, $caption, $id]);
         echo json_encode(['status' => 'success', 'message' => 'Slide updated successfully.']);
         exit();
     }
@@ -78,8 +87,8 @@ if ($method === 'POST') {
         exit();
     }
 
-    $stmt = $pdo->prepare("INSERT INTO hero_slides (image_url, title, subtitle, button_text, button_link, caption, sort_order, is_active) VALUES (?, ?, ?, ?, ?, ?, ?, 1)");
-    $stmt->execute([$image_url, $title, $subtitle, $button_text, $button_link, $caption, $sort_order]);
+    $stmt = $pdo->prepare("INSERT INTO hero_slides (image_url, mobile_media_url, media_type, title, subtitle, button_text, button_link, caption, sort_order, is_active) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1)");
+    $stmt->execute([$image_url, $mobile_media_url, $media_type, $title, $subtitle, $button_text, $button_link, $caption, $sort_order]);
     $newId = $pdo->lastInsertId();
 
     echo json_encode(['status' => 'success', 'id' => $newId, 'message' => 'Slide added successfully.']);

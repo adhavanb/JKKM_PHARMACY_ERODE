@@ -42,6 +42,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
         // Fallback to defaults
     }
 
+    // Support ?keys=key1,key2 for filtered public fetches (e.g. footer social links)
+    if (!empty($_GET['keys'])) {
+        $requested = array_map('trim', explode(',', $_GET['keys']));
+        $filtered = [];
+        foreach ($requested as $k) {
+            $filtered[$k] = $settings[$k] ?? '';
+        }
+        echo json_encode(['status' => 'success', 'settings' => $filtered]);
+        exit;
+    }
+
     echo json_encode(['status' => 'success', 'data' => $settings]);
     exit;
 }
@@ -55,7 +66,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     try {
-        $allowedKeys = ['site_name', 'site_logo', 'admin_email', 'site_tagline', 'contact_phone', 'contact_email', 'site_address'];
+        $allowedKeys = [
+            'site_name', 'site_logo', 'admin_email', 'site_tagline',
+            'contact_phone', 'contact_email', 'site_address',
+            'facebook_url', 'twitter_url', 'instagram_url', 'youtube_url', 'linkedin_url',
+            // Legacy keys
+            'social_facebook', 'social_twitter', 'social_instagram', 'social_youtube', 'social_linkedin',
+            'home_video_url', 'logo_zoom', 'menu_zoom'
+        ];
 
         foreach ($allowedKeys as $key) {
             if (isset($data[$key])) {
@@ -74,3 +92,4 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 http_response_code(405);
 echo json_encode(['status' => 'error', 'message' => 'Method Not Allowed']);
+

@@ -89,7 +89,8 @@ export default function NewsManager({ activeSubTab = 'news-bell-signals', onToas
 
   useEffect(() => {
     fetchData();
-  }, [fetchData]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const triggerToast = (msg, type = 'success') => {
     setSaveStatus({ success: type === 'success', message: msg });
@@ -940,7 +941,8 @@ export default function NewsManager({ activeSubTab = 'news-bell-signals', onToas
                   <div>
                     <label className="block font-bold text-slate-700 mb-1">Image URL / Upload</label>
                     <div className="flex gap-2">
-                      <FloatingRichText
+                      <input
+                        type="text"
                         value={activeModal.item.image_url || ''}
                         onChange={(e) =>
                           setActiveModal({
@@ -948,7 +950,7 @@ export default function NewsManager({ activeSubTab = 'news-bell-signals', onToas
                             item: { ...activeModal.item, image_url: e.target.value }
                           })
                         }
-                        className="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs font-mono"
+                        className="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs font-mono truncate"
                         placeholder="/assets/images/..."
                         required
                       />
@@ -1060,7 +1062,8 @@ export default function NewsManager({ activeSubTab = 'news-bell-signals', onToas
                   <div>
                     <label className="block font-bold text-slate-700 mb-1">Featured Image URL (Optional)</label>
                     <div className="flex gap-2">
-                      <FloatingRichText
+                      <input
+                        type="text"
                         value={activeModal.item.image_url || activeModal.item.image || ''}
                         onChange={(e) =>
                           setActiveModal({
@@ -1068,7 +1071,7 @@ export default function NewsManager({ activeSubTab = 'news-bell-signals', onToas
                             item: { ...activeModal.item, image_url: e.target.value, image: e.target.value }
                           })
                         }
-                        className="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs font-mono"
+                        className="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs font-mono truncate"
                         placeholder="/assets/uploads/..."
                       />
                       <label className="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl cursor-pointer flex items-center gap-1 shrink-0">
@@ -1094,7 +1097,8 @@ export default function NewsManager({ activeSubTab = 'news-bell-signals', onToas
                   <div>
                     <label className="block font-bold text-slate-700 mb-1">PDF / Link (Optional)</label>
                     <div className="flex gap-2">
-                      <FloatingRichText
+                      <input
+                        type="text"
                         value={activeModal.item.link_url || activeModal.item.link || ''}
                         onChange={(e) =>
                           setActiveModal({
@@ -1102,7 +1106,7 @@ export default function NewsManager({ activeSubTab = 'news-bell-signals', onToas
                             item: { ...activeModal.item, link_url: e.target.value, link: e.target.value }
                           })
                         }
-                        className="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs font-mono"
+                        className="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs font-mono truncate"
                         placeholder="Paste URL (e.g. https://google.com) or upload PDF..."
                       />
                       <label className="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl cursor-pointer flex items-center gap-1 shrink-0">

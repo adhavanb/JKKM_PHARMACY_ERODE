@@ -1,6 +1,36 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useLocation, useNavigate } from 'react-router-dom';
+import SmartImage from '../components/UI/SmartImage';
+
+// Helper to extract list items from dynamic editor HTML robustly
+function extractMissionItems(htmlContent) {
+  if (!htmlContent) return [];
+  
+  const temp = document.createElement('div');
+  temp.innerHTML = htmlContent;
+  
+  // Try <li> elements first
+  const lis = temp.getElementsByTagName('li');
+  if (lis.length > 0) {
+    return Array.from(lis).map(li => li.textContent.trim()).filter(Boolean);
+  }
+  
+  // Try <p> elements next
+  const ps = temp.getElementsByTagName('p');
+  if (ps.length > 0) {
+    return Array.from(ps).map(p => p.textContent.trim()).filter(Boolean);
+  }
+  
+  // Fall back to newline or <br> splitting
+  const text = temp.innerHTML.replace(/<br\s*\/?>/gi, '\n');
+  temp.innerHTML = text;
+  return (temp.textContent || '')
+    .split('\n')
+    .map(l => l.trim())
+    .filter(Boolean);
+}
+
 
 const defaultTabs = [
   {
@@ -26,39 +56,45 @@ const defaultTabs = [
     )
   },
   {
-    id: 'vision-mission',
+    id: 'vision',
     sectionKey: 'about-vision',
-    name: 'Vision & Mission',
-    title: 'Vision & Mission of the Institution',
+    name: 'Our Vision',
+    title: 'Our Vision',
     defaultContent: (
-      <div className="flex flex-col gap-8">
-        <div className="bg-primary/5 border-l-4 border-primary p-6 rounded-r-3xl">
-          <h3 className="text-xl font-bold text-dark font-poppins mb-2">Our Vision</h3>
-          <p className="text-slate-600 text-base leading-relaxed text-justify">
-            Providing excellence in Pharmacy education to cater healthcare needs in community and pharma industries utilizing our profound wisdom in Pharmaceutical Sciences.
-          </p>
-        </div>
-        <div className="bg-accent/5 border-l-4 border-accent p-6 rounded-r-3xl">
-          <h3 className="text-xl font-bold text-dark font-poppins mb-4">Our Mission</h3>
-          <ul className="flex flex-col gap-4 text-slate-600 text-base leading-relaxed text-justify">
-            <li className="flex gap-3">
-              <span className="text-accent font-bold">✓</span>
-              <span>Providing exemplary, professional education and to foster a culture of discipline and professionalism among students.</span>
-            </li>
-            <li className="flex gap-3">
-              <span className="text-accent font-bold">✓</span>
-              <span>Cultivating research and leadership qualities among the students and pharmacy professionals to enhance the quality of pharmaceutical care in the community.</span>
-            </li>
-            <li className="flex gap-3">
-              <span className="text-accent font-bold">✓</span>
-              <span>Motivating individuals to strive for excellence in delivering healthcare in the field of health sciences.</span>
-            </li>
-            <li className="flex gap-3">
-              <span className="text-accent font-bold">✓</span>
-              <span>To encourage innovative projects in drug information and discovery.</span>
-            </li>
-          </ul>
-        </div>
+      <div className="bg-primary/5 border-l-4 border-primary p-6 rounded-r-3xl">
+        <h3 className="text-xl font-bold text-dark font-poppins mb-2">Our Vision</h3>
+        <p className="text-slate-600 text-base leading-relaxed text-justify">
+          Providing excellence in Pharmacy education to cater healthcare needs in community and pharma industries utilizing our profound wisdom in Pharmaceutical Sciences.
+        </p>
+      </div>
+    )
+  },
+  {
+    id: 'mission',
+    sectionKey: 'about-vision',
+    name: 'Our Mission',
+    title: 'Our Mission',
+    defaultContent: (
+      <div className="bg-accent/5 border-l-4 border-accent p-6 rounded-r-3xl">
+        <h3 className="text-xl font-bold text-dark font-poppins mb-4">Our Mission</h3>
+        <ul className="flex flex-col gap-4 text-slate-600 text-base leading-relaxed text-justify">
+          <li className="flex gap-3">
+            <span className="text-accent font-bold">✓</span>
+            <span>Providing exemplary, professional education and to foster a culture of discipline and professionalism among students.</span>
+          </li>
+          <li className="flex gap-3">
+            <span className="text-accent font-bold">✓</span>
+            <span>Cultivating research and leadership qualities among the students and pharmacy professionals to enhance the quality of pharmaceutical care in the community.</span>
+          </li>
+          <li className="flex gap-3">
+            <span className="text-accent font-bold">✓</span>
+            <span>Motivating individuals to strive for excellence in delivering healthcare in the field of health sciences.</span>
+          </li>
+          <li className="flex gap-3">
+            <span className="text-accent font-bold">✓</span>
+            <span>To encourage innovative projects in drug information and discovery.</span>
+          </li>
+        </ul>
       </div>
     )
   },
@@ -130,9 +166,21 @@ const defaultTabs = [
 export default function About() {
   const location = useLocation();
   const navigate = useNavigate();
-  const [activeTab, setActiveTab] = useState('vision-mission');
+  const [activeTab, setActiveTab] = useState('about-college');
   const [dbContentMap, setDbContentMap] = useState({});
   const [tabs, setTabs] = useState(defaultTabs);
+  const [prospectusLink, setProspectusLink] = useState('/assets/Files/PROSPECTUS.pdf');
+
+  useEffect(() => {
+    fetch('/api/documents.php?category=Prospectus')
+      .then(res => res.json())
+      .then(resData => {
+        if (resData.status === 'success' && Array.isArray(resData.data) && resData.data.length > 0) {
+          setProspectusLink(resData.data[0].file_path || '/assets/Files/PROSPECTUS.pdf');
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     fetch('/api/content.php?page_key=about')
@@ -238,16 +286,28 @@ export default function About() {
               className="bg-white/90 backdrop-blur-sm border border-slate-100 rounded-[2.5rem] p-8 sm:p-12 shadow-xl shadow-slate-100/50 grid grid-cols-1 lg:grid-cols-12 gap-12 items-start"
             >
               {/* Portrait Side */}
-              {(dynamicRecord?.image_url || selectedTab.image) ? (
+              {['vision-mission', 'vision', 'mission'].includes(activeTab) ? (
+                dynamicRecord?.image_url ? (
+                  <div className="lg:col-span-5 w-full overflow-hidden border border-slate-100 rounded-3xl shadow-lg relative group bg-slate-50">
+                    <SmartImage
+                      src={dynamicRecord.image_url}
+                      alt="Vision & Mission"
+                      aspectRatio="4/3"
+                      containerClassName="w-full h-full rounded-3xl"
+                      className="object-cover group-hover:scale-105 transition-transform duration-500"
+                    />
+                  </div>
+                ) : null
+              ) : (dynamicRecord?.image_url || selectedTab.image) ? (
                 <div className="lg:col-span-4 flex flex-col items-center text-center gap-4">
                   <div className="w-64 h-64 rounded-full overflow-hidden border-4 border-slate-100 shadow-lg relative group bg-slate-100">
-                    <img
+                    <SmartImage
                       src={dynamicRecord?.image_url || selectedTab.image}
                       alt={dynamicRecord?.person_name || selectedTab.title}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                      onError={(e) => {
-                        e.target.src = "/assets/images/profile_placeholder.jpg";
-                      }}
+                      aspectRatio="1/1"
+                      containerClassName="w-full h-full rounded-full"
+                      className="object-cover group-hover:scale-105 transition-transform duration-500"
+                      fallbackSrc="/assets/images/profile_placeholder.jpg"
                     />
                   </div>
                   <div>
@@ -262,27 +322,101 @@ export default function About() {
               ) : null}
 
               {/* Text Side */}
-              <div className={(dynamicRecord?.image_url || selectedTab.image) ? 'lg:col-span-8 flex flex-col gap-6' : 'lg:col-span-12 flex flex-col gap-6'}>
+              <div className={
+                ['vision-mission', 'vision', 'mission'].includes(activeTab)
+                  ? (dynamicRecord?.image_url ? 'lg:col-span-7 flex flex-col gap-6' : 'lg:col-span-12 flex flex-col gap-6')
+                  : ((dynamicRecord?.image_url || selectedTab.image) ? 'lg:col-span-8 flex flex-col gap-6' : 'lg:col-span-12 flex flex-col gap-6')
+              }>
                 <h2 className="text-3xl font-bold font-poppins text-dark border-l-4 border-primary pl-4">
                   {dynamicRecord?.title || selectedTab.name || selectedTab.title}
                 </h2>
                 
-                {dynamicRecord?.subtitle && (
+                {!['vision-mission', 'vision', 'mission'].includes(activeTab) && dynamicRecord?.subtitle && (
                   <p className="text-sm font-bold text-primary uppercase tracking-widest -mt-4 pl-4"><span dangerouslySetInnerHTML={{ __html: dynamicRecord.subtitle }}></span ></p>
                 )}
 
-                {dynamicRecord?.content_text ? (
-                  <div
-                    className="flex flex-col gap-6 text-slate-600 text-base leading-relaxed text-justify"
-                    style={{ wordBreak: 'break-word', overflowWrap: 'break-word' }}
-                    dangerouslySetInnerHTML={{
-                      __html: dynamicRecord.content_text
-                        .replace(/&nbsp;/g, ' ')
-                        .replace(/\u00a0/g, ' ')
-                    }}
-                  />
+                {['vision-mission', 'vision', 'mission'].includes(activeTab) ? (
+                  (() => {
+                    const visionText = dynamicRecord?.subtitle || 'Providing excellence in Pharmacy education to cater healthcare needs in community and pharma industries utilizing our profound wisdom in Pharmaceutical Sciences.';
+                    const missionRaw = dynamicRecord?.content_text || '';
+                    
+                    let missionItemsList = [
+                      'Providing exemplary, professional education and to foster a culture of discipline and professionalism among students.',
+                      'Cultivating research and leadership qualities among the students and pharmacy professionals to enhance the quality of pharmaceutical care in the community.',
+                      'Motivating individuals to strive for excellence in delivering healthcare in the field of health sciences.',
+                      'To encourage innovative projects in drug information and discovery.'
+                    ];
+                    
+                    if (missionRaw) {
+                      const extracted = extractMissionItems(missionRaw);
+                      if (extracted.length > 0) {
+                        missionItemsList = extracted;
+                      }
+                    }
+                    
+                    return (
+                      <div className="flex flex-col gap-8">
+                        {/* Vision Block */}
+                        {(activeTab === 'vision-mission' || activeTab === 'vision') && (
+                          <div className="bg-primary/5 border-l-4 border-primary p-6 rounded-r-3xl">
+                            <h3 className="text-xl font-bold text-dark font-poppins mb-2">Our Vision</h3>
+                            <p className="text-slate-600 text-base leading-relaxed text-justify">
+                              {visionText}
+                            </p>
+                          </div>
+                        )}
+                        
+                        {/* Mission Block */}
+                        {(activeTab === 'vision-mission' || activeTab === 'mission') && (
+                          <div className="bg-accent/5 border-l-4 border-accent p-6 rounded-r-3xl">
+                            <h3 className="text-xl font-bold text-dark font-poppins mb-4">Our Mission</h3>
+                            <ul className="flex flex-col gap-4 text-slate-600 text-base leading-relaxed text-justify">
+                              {missionItemsList.map((item, idx) => (
+                                <li key={idx} className="flex gap-3 items-start">
+                                  <span className="text-accent font-bold mt-1 shrink-0">✓</span>
+                                  <span>{item}</span>
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })()
                 ) : (
-                  selectedTab.defaultContent
+                  <>
+                    {dynamicRecord?.content_text ? (
+                      <div
+                        className="flex flex-col gap-6 text-slate-600 text-base leading-relaxed text-justify"
+                        style={{ wordBreak: 'break-word', overflowWrap: 'break-word' }}
+                        dangerouslySetInnerHTML={{
+                          __html: dynamicRecord.content_text
+                            .replace(/&nbsp;/g, ' ')
+                            .replace(/\u00a0/g, ' ')
+                        }}
+                      />
+                    ) : (
+                      selectedTab.defaultContent
+                    )}
+
+                    {activeTab === 'about-college' && (
+                      <div className="mt-6 pt-6 border-t border-slate-100 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                        <div>
+                          <h4 className="font-bold text-slate-800 text-sm">Official College Prospectus</h4>
+                          <p className="text-slate-400 text-xs mt-0.5">Download syllabus, rules, guidelines, and admission structure.</p>
+                        </div>
+                        <a
+                          href={prospectusLink}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="flex items-center gap-2 px-5 py-3 bg-primary hover:bg-primary-dark text-white shadow-md shadow-primary/20 transition-all text-sm font-bold rounded-xl"
+                        >
+                          <span>Download Prospectus</span>
+                          <span>↓</span>
+                        </a>
+                      </div>
+                    )}
+                  </>
                 )}
               </div>
             </motion.div>

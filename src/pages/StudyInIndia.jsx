@@ -5,6 +5,8 @@ import {
   FaChevronLeft, FaChevronRight, FaCheckCircle,
   FaGraduationCap, FaMicroscope, FaPhoneAlt, FaEnvelope
 } from 'react-icons/fa';
+import SmartImage from '../components/UI/SmartImage';
+import { StudyInIndiaSkeleton } from '../components/UI/PageSkeleton';
 
 const iconMap = {
   FaGlobe: <FaGlobe />,
@@ -42,12 +44,14 @@ function ImageSlider({ slides }) {
           transition={{ duration: 0.7, ease: 'easeInOut' }}
           className="absolute inset-0"
         >
-          <img
+          <SmartImage
             src={slides[current].image}
             alt={slides[current].title}
+            aspectRatio="16/10"
+            containerClassName="w-full h-full rounded-none"
             className="w-full h-full object-cover"
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent pointer-events-none" />
           <div className="absolute bottom-10 left-10 right-20">
             <motion.p
               initial={{ y: 16, opacity: 0 }}
@@ -129,11 +133,7 @@ export default function StudyInIndia() {
   }, []);
 
   if (loading) {
-    return (
-      <div className="min-h-screen bg-transparent py-20 px-6 flex items-center justify-center">
-        <div className="text-slate-500 font-bold">Loading Study in India Information...</div>
-      </div>
-    );
+    return <StudyInIndiaSkeleton />;
   }
 
   const { slides, whyIndia, programmes, higherStudy } = data;

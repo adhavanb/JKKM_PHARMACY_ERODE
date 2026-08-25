@@ -116,7 +116,8 @@ export default function CommitteesManager({ activeSubTab = 'committees-anti-ragg
 
   useEffect(() => {
     fetchData();
-  }, [fetchData]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const triggerToast = (msg, type = 'success') => {
     setSaveStatus({ success: type === 'success', message: msg });

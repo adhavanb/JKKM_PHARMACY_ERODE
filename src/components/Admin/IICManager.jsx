@@ -39,7 +39,8 @@ export default function IICManager({ activeSection, onToast }) {
 
   useEffect(() => {
     fetchData();
-  }, [fetchData]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const saveContent = (sectionKey, contentData) => {
     fetch('/api/content.php', {

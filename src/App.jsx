@@ -33,6 +33,8 @@ import { ThemeProvider } from './contexts/ThemeContext';
 import { initErrorLogger } from './utils/ErrorLogger';
 import ErrorBoundary from './components/UI/ErrorBoundary';
 import FloatingBackground from './components/UI/FloatingBackground';
+import RouteTransition from './components/UI/RouteTransition';
+import GlobalPopup from './components/UI/GlobalPopup';
 
 // Initialize global Javascript/Promise crash logger once on load
 initErrorLogger();
@@ -86,57 +88,60 @@ function AppRoutes() {
   return (
     <div className="flex flex-col min-h-screen">
       <FloatingBackground />
+      <GlobalPopup />
       <Navbar />
       {/* Main Content Area */}
       <main className="flex-grow pt-24">
-        <Routes>
-          <Route path="/" element={<Home />} />
-          
-          {/* About subroutes */}
-          <Route path="/about" element={<Navigate to="/about/vision-mission" replace />} />
-          <Route path="/about/:tab" element={<About />} />
-          
-          {/* Academics subroutes */}
-          <Route path="/academics" element={<Navigate to="/academics/programs" replace />} />
-          <Route path="/academics/:tab" element={<Academics />} />
-          
-          <Route path="/admission" element={<Admission />} />
-          <Route path="/admission-hub" element={<AdmissionHub />} />
-          <Route path="/faculty" element={<Navigate to="/academics/faculty" replace />} />
-          <Route path="/placement" element={<Placement />} />
-          
-          {/* Research subroutes */}
-          <Route path="/research" element={<Navigate to="/research/rd-cell" replace />} />
-          <Route path="/research/iic" element={<IIC />} />
-          <Route path="/research/:tab" element={<Research />} />
-          
-          {/* IQAC and NIRF */}
-          <Route path="/iqac" element={<Navigate to="/iqac/iqac" replace />} />
-          <Route path="/iqac/:tab" element={<IQAC />} />
-          <Route path="/nirf" element={<IQAC />} />
-          
-          {/* Committees */}
-          <Route path="/committees" element={<Navigate to="/committees/anti-ragging" replace />} />
-          <Route path="/committees/health-facilities" element={<HealthFacilities />} />
-          <Route path="/committees/:tab" element={<Committees />} />
-          <Route path="/nss" element={<NSS />} />
-          <Route path="/health-facilities" element={<HealthFacilities />} />
-          
-          {/* Infrastructure */}
-          <Route path="/infrastructure" element={<Navigate to="/infrastructure/hostels" replace />} />
-          <Route path="/infrastructure/library" element={<Library />} />
-          <Route path="/infrastructure/:tab" element={<Infrastructure />} />
-          
-          <Route path="/gallery" element={<Gallery />} />
-          <Route path="/feedback" element={<Feedback />} />
-          <Route path="/alumni" element={<Alumni />} />
-          
-          <Route path="/news" element={<News />} />
-          <Route path="/contact" element={<Contact />} />
-          <Route path="/study-in-india" element={<StudyInIndia />} />
-          {/* Dynamic User Created Pages & Catch-all Fallback */}
-          <Route path="*" element={<DynamicPage />} />
-        </Routes>
+        <RouteTransition>
+          <Routes>
+            <Route path="/" element={<Home />} />
+            
+            {/* About subroutes */}
+            <Route path="/about" element={<Navigate to="/about/vision-mission" replace />} />
+            <Route path="/about/:tab" element={<About />} />
+            
+            {/* Academics subroutes */}
+            <Route path="/academics" element={<Navigate to="/academics/programs" replace />} />
+            <Route path="/academics/:tab" element={<Academics />} />
+            
+            <Route path="/admission" element={<Admission />} />
+            <Route path="/admission-hub" element={<AdmissionHub />} />
+            <Route path="/faculty" element={<Navigate to="/academics/faculty" replace />} />
+            <Route path="/placement" element={<Placement />} />
+            
+            {/* Research subroutes */}
+            <Route path="/research" element={<Navigate to="/research/rd-cell" replace />} />
+            <Route path="/research/iic" element={<IIC />} />
+            <Route path="/research/:tab" element={<Research />} />
+            
+            {/* IQAC and NIRF */}
+            <Route path="/iqac" element={<Navigate to="/iqac/iqac" replace />} />
+            <Route path="/iqac/:tab" element={<IQAC />} />
+            <Route path="/nirf" element={<IQAC />} />
+            
+            {/* Committees */}
+            <Route path="/committees" element={<Navigate to="/committees/anti-ragging" replace />} />
+            <Route path="/committees/health-facilities" element={<HealthFacilities />} />
+            <Route path="/committees/:tab" element={<Committees />} />
+            <Route path="/nss" element={<NSS />} />
+            <Route path="/health-facilities" element={<HealthFacilities />} />
+            
+            {/* Infrastructure */}
+            <Route path="/infrastructure" element={<Navigate to="/infrastructure/hostels" replace />} />
+            <Route path="/infrastructure/library" element={<Library />} />
+            <Route path="/infrastructure/:tab" element={<Infrastructure />} />
+            
+            <Route path="/gallery" element={<Gallery />} />
+            <Route path="/feedback" element={<Feedback />} />
+            <Route path="/alumni" element={<Alumni />} />
+            
+            <Route path="/news" element={<News />} />
+            <Route path="/contact" element={<Contact />} />
+            <Route path="/study-in-india" element={<StudyInIndia />} />
+            {/* Dynamic User Created Pages & Catch-all Fallback */}
+            <Route path="*" element={<DynamicPage />} />
+          </Routes>
+        </RouteTransition>
       </main>
       <Footer />
     </div>

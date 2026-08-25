@@ -137,8 +137,8 @@ export default function ThemeManager() {
     setTimeout(() => setToast(null), 3500);
   };
 
-  // Upload a Blob/File to API and get back base64 URL
-  const uploadToAPI = async (file) => {
+  // Upload a Blob/File to API and get back URL (with detailed error)
+  const uploadToAPIWithError = async (file) => {
     const form = new FormData();
     form.append('image', file);
     setUploading(true);
@@ -146,11 +146,18 @@ export default function ThemeManager() {
       const res  = await fetch('/api/upload_image.php', { method: 'POST', body: form });
       const data = await res.json();
       setUploading(false);
-      return data.status === 'success' ? data.url : null;
-    } catch {
+      if (data.status === 'success') return { url: data.url };
+      return { url: null, error: data.message || 'Server error' };
+    } catch (err) {
       setUploading(false);
-      return null;
+      return { url: null, error: 'Network error — check PHP server' };
     }
+  };
+
+  // Legacy wrapper (used by SVG / image paths)
+  const uploadToAPI = async (file) => {
+    const result = await uploadToAPIWithError(file);
+    return result.url;
   };
 
   // Main upload handler — triggers crop modal first for images/videos
@@ -198,16 +205,16 @@ export default function ThemeManager() {
       fileToUpload = new File([blob], name, { type: blob.type });
     }
 
-    const url = await uploadToAPI(fileToUpload);
-    if (url) {
+    const result = await uploadToAPIWithError(fileToUpload);
+    if (result.url) {
       if (cropField === 'bgValue') {
-        setFormData(f => ({ ...f, bgValue: url }));
+        setFormData(f => ({ ...f, bgValue: result.url }));
       } else {
-        setFormData(f => ({ ...f, [cropField]: url }));
+        setFormData(f => ({ ...f, [cropField]: result.url }));
       }
-      showToast(originalFile ? 'Video uploaded!' : 'Image uploaded!');
+      showToast(originalFile ? 'Video uploaded! ✓' : 'Image uploaded! ✓');
     } else {
-      showToast('Upload failed — check file size (max ~15MB)', 'error');
+      showToast(`Upload failed — ${result.error || 'check file size (max ~15MB)'}`, 'error');
     }
   };
 
@@ -397,7 +404,7 @@ export default function ThemeManager() {
               {formData.bgType === 'video' && (
                 <div className="space-y-4">
                   <div className="flex items-center justify-between">
-                    <label className="text-sm font-bold text-slate-700">Upload Background Video</label>
+                    <label className="text-sm font-bold text-slate-700">Background Video</label>
                     <select
                       className="text-xs border border-slate-300 rounded-lg px-2 py-1 text-slate-600 font-semibold"
                       value={videoAspect} onChange={e => setVideoAspect(e.target.value)}
@@ -407,36 +414,50 @@ export default function ThemeManager() {
                       <option value="4:3">4:3 Standard</option>
                     </select>
                   </div>
-                  <div className="bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs text-amber-700 font-medium">
-                    💡 Use <strong>{videoAspect}</strong> aspect ratio. Keep file under <strong>15 MB</strong> for best hosting performance. MP4 (H.264) recommended.
-                  </div>
-                  <div className="flex gap-2">
-                    <input type="text" value={formData.bgValue?.startsWith('data:video') ? '[Video Uploaded ✓]' : formData.bgValue}
-                      readOnly placeholder="Upload a video file →" className="flex-1 p-2 border border-slate-300 rounded-lg text-sm bg-slate-50 text-slate-500" />
-                    <label className={`flex items-center justify-center gap-2 bg-slate-800 text-white px-4 rounded-lg cursor-pointer hover:bg-slate-700 transition-colors ${uploading ? 'opacity-50 pointer-events-none' : ''}`}>
-                      {uploading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}
-                      <span>Upload</span>
-                      <input type="file" accept="video/mp4,video/webm,video/ogg" className="hidden"
-                        onChange={e => {
-                          const file = e.target.files[0];
-                          if (!file) return;
-                          e.target.value = '';
-                          setCropField('bgValue');
-                          setCropAspect(videoAspect);
-                          setCropFile(file);
-                        }}
+
+                  {/* Path / URL input — editable so admin can type path directly */}
+                  <div className="space-y-1">
+                    <label className="text-xs font-semibold text-slate-600">📂 Video Path or URL</label>
+                    <div className="flex gap-2">
+                      <input
+                        type="text"
+                        value={formData.bgValue?.startsWith('data:video') ? '' : (formData.bgValue || '')}
+                        onChange={e => setFormData(f => ({ ...f, bgValue: e.target.value }))}
+                        placeholder="e.g. /uploads/video_abc123.mp4 or https://..."
+                        className="flex-1 p-2 border border-slate-300 rounded-lg text-sm font-mono"
                       />
-                    </label>
-                    {formData.bgValue && (
-                      <button onClick={() => setFormData(f => ({ ...f, bgValue: '' }))}
-                        className="px-3 bg-rose-50 text-rose-500 rounded-lg hover:bg-rose-100 transition-colors font-bold text-sm">
-                        Clear
-                      </button>
-                    )}
+                      {formData.bgValue && (
+                        <button onClick={() => setFormData(f => ({ ...f, bgValue: '' }))}
+                          className="px-3 bg-rose-50 text-rose-500 rounded-lg hover:bg-rose-100 transition-colors font-bold text-sm border border-rose-200">
+                          Clear
+                        </button>
+                      )}
+                    </div>
+                    <p className="text-xs text-slate-400">Paste the server video path directly, or use Upload below to upload a file.</p>
                   </div>
-                  {/* Video preview — works for both file URLs and base64 */}
+
+                  {/* Upload button */}
+                  <div className="bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs text-amber-700 font-medium">
+                    💡 Keep file under <strong>15 MB</strong>. MP4 (H.264) recommended.
+                  </div>
+                  <label className={`flex items-center justify-center gap-2 w-full py-2.5 bg-slate-800 text-white rounded-xl cursor-pointer hover:bg-slate-700 transition-colors font-semibold text-sm ${uploading ? 'opacity-50 pointer-events-none' : ''}`}>
+                    {uploading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}
+                    <span>{uploading ? 'Uploading...' : 'Upload Video File (MP4 / WebM)'}</span>
+                    <input type="file" accept="video/mp4,video/webm,video/ogg" className="hidden"
+                      onChange={e => {
+                        const file = e.target.files[0];
+                        if (!file) return;
+                        e.target.value = '';
+                        setCropField('bgValue');
+                        setCropAspect(videoAspect);
+                        setCropFile(file);
+                      }}
+                    />
+                  </label>
+
+                  {/* Video preview — works for file URLs, paths, and base64 */}
                   {formData.bgValue && formData.bgValue !== '__video__' && (
-                    <div className="h-32 rounded-lg border border-slate-300 overflow-hidden bg-slate-900 relative">
+                    <div className="rounded-xl border border-slate-300 overflow-hidden bg-slate-900 relative" style={{aspectRatio: videoAspect.replace(':', '/')}}>
                       <video src={formData.bgValue} muted loop autoPlay playsInline className="w-full h-full object-cover" />
                       <div className="absolute top-2 right-2 bg-black/50 text-white text-xs font-bold px-2 py-1 rounded-lg">{videoAspect}</div>
                       {!formData.bgValue.startsWith('data:') && (

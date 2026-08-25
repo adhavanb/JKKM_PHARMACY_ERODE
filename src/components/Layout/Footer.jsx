@@ -1,8 +1,37 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { FaTwitter, FaFacebookF, FaYoutube, FaLinkedinIn, FaMapMarkerAlt, FaPhoneAlt, FaEnvelope } from 'react-icons/fa';
+import { FaTwitter, FaFacebookF, FaYoutube, FaLinkedinIn, FaInstagram, FaMapMarkerAlt, FaPhoneAlt, FaEnvelope } from 'react-icons/fa';
 
 export default function Footer() {
+  const [settings, setSettings] = useState({
+    facebook_url: '',
+    twitter_url: '',
+    youtube_url: '',
+    linkedin_url: '',
+    instagram_url: '',
+    contact_phone: '',
+    contact_email: ''
+  });
+
+  useEffect(() => {
+    fetch('/api/settings.php?keys=facebook_url,twitter_url,youtube_url,linkedin_url,instagram_url,contact_phone,contact_email')
+      .then(r => r.json())
+      .then(data => {
+        if (data.status === 'success' && data.settings) {
+          setSettings(prev => ({ ...prev, ...data.settings }));
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const socialLinks = [
+    { href: settings.twitter_url, icon: <FaTwitter />, label: 'Twitter' },
+    { href: settings.facebook_url, icon: <FaFacebookF />, label: 'Facebook' },
+    { href: settings.youtube_url, icon: <FaYoutube />, label: 'YouTube' },
+    { href: settings.linkedin_url, icon: <FaLinkedinIn />, label: 'LinkedIn' },
+    { href: settings.instagram_url, icon: <FaInstagram />, label: 'Instagram' },
+  ];
+
   return (
     <footer className="relative bg-dark text-white pt-24 pb-8 overflow-hidden">
       {/* Wave animation separator at the top */}
@@ -36,19 +65,27 @@ export default function Footer() {
           <p className="text-base text-slate-400 leading-relaxed">
             Eminence in Pharmacy Education. Cultivating research, professional discipline, and leadership qualities in pharmaceutical care.
           </p>
-          <div className="flex gap-4">
-            <a href="#" className="p-3 bg-white/5 hover:bg-primary rounded-xl text-slate-400 hover:text-white transition-all">
-              <FaTwitter />
-            </a>
-            <a href="#" className="p-3 bg-white/5 hover:bg-primary rounded-xl text-slate-400 hover:text-white transition-all">
-              <FaFacebookF />
-            </a>
-            <a href="#" className="p-3 bg-white/5 hover:bg-primary rounded-xl text-slate-400 hover:text-white transition-all">
-              <FaYoutube />
-            </a>
-            <a href="#" className="p-3 bg-white/5 hover:bg-primary rounded-xl text-slate-400 hover:text-white transition-all">
-              <FaLinkedinIn />
-            </a>
+          <div className="flex flex-wrap gap-3">
+            {socialLinks.map(({ href, icon, label }) =>
+              href ? (
+                <a
+                  key={label}
+                  href={href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title={label}
+                  className="p-3 bg-white/5 hover:bg-primary rounded-xl text-slate-400 hover:text-white transition-all"
+                >
+                  {icon}
+                </a>
+              ) : null
+            )}
+            {/* Fallback: show all icons greyed out if no URLs configured */}
+            {socialLinks.every(l => !l.href) && socialLinks.map(({ icon, label }) => (
+              <span key={label} className="p-3 bg-white/5 rounded-xl text-slate-600 cursor-default" title={`${label} (not configured)`}>
+                {icon}
+              </span>
+            ))}
           </div>
         </div>
 
@@ -77,14 +114,18 @@ export default function Footer() {
               <FaMapMarkerAlt className="mt-1 text-primary shrink-0" />
               <span>T.N.Palayam (PO), Gobi Taluk, Erode District, Tamil Nadu, India - 638506.</span>
             </div>
-            <div className="flex gap-3">
-              <FaPhoneAlt className="mt-1 text-primary shrink-0" />
-              <span>+91 99524 79006</span>
-            </div>
-            <div className="flex gap-3">
-              <FaEnvelope className="mt-1 text-primary shrink-0" />
-              <span>principal309@gmail.com</span>
-            </div>
+            {settings.contact_phone && (
+              <div className="flex gap-3">
+                <FaPhoneAlt className="mt-1 text-primary shrink-0" />
+                <span>{settings.contact_phone}</span>
+              </div>
+            )}
+            {settings.contact_email && (
+              <div className="flex gap-3">
+                <FaEnvelope className="mt-1 text-primary shrink-0" />
+                <span>{settings.contact_email}</span>
+              </div>
+            )}
           </div>
         </div>
 

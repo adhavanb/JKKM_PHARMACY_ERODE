@@ -109,12 +109,11 @@ export default function SiteSettingsManager() {
             placeholder="e.g. JKKM INSTITUTE OF HEALTH SCIENCES&#10;COLLEGE OF PHARMACY"
             rows={2}
             className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:bg-white transition-all resize-y"
-            required
           />
         </div>
 
         <div>
-          <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Admin Contact Email</label>
+          <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Admin Notification Email</label>
           <input type="email"
             value={settings.admin_email || ''}
             onChange={(e) => setSettings({ ...settings, admin_email: e.target.value })}
@@ -123,6 +122,29 @@ export default function SiteSettingsManager() {
             required
           />
           <p className="text-[11px] text-slate-500 mt-2">This email will receive notifications for Contact Us and Admission enquiries.</p>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+          <div>
+            <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Public Contact Phone</label>
+            <input type="text"
+              value={settings.contact_phone || ''}
+              onChange={(e) => setSettings({ ...settings, contact_phone: e.target.value })}
+              placeholder="e.g. +91 99524 79006"
+              className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:bg-white transition-all"
+            />
+            <p className="text-[11px] text-slate-500 mt-2">Displayed on the website top bar and footer.</p>
+          </div>
+          <div>
+            <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Public Contact Email</label>
+            <input type="email"
+              value={settings.contact_email || ''}
+              onChange={(e) => setSettings({ ...settings, contact_email: e.target.value })}
+              placeholder="e.g. principal309@gmail.com"
+              className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:bg-white transition-all"
+            />
+            <p className="text-[11px] text-slate-500 mt-2">Displayed on the website top bar and footer.</p>
+          </div>
         </div>
 
         <div className="p-5 bg-slate-50 border border-slate-200/80 rounded-2xl space-y-4">
@@ -151,6 +173,62 @@ export default function SiteSettingsManager() {
               </label>
               <p className="text-[11px] text-slate-500">Supported formats: PNG, JPG, WEBP, SVG.</p>
             </div>
+          </div>
+        </div>
+
+        {/* UI Zoom Settings */}
+        <div className="p-5 bg-slate-50 border border-slate-200/80 rounded-2xl space-y-4">
+          <label className="block text-xs font-bold text-slate-800 uppercase tracking-wider">Navigation Zoom Settings</label>
+          <p className="text-[11px] text-slate-500">Adjust the size of the logo and menu items in the navigation bar. Values are percentages (e.g. 100 is default).</p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+            <div>
+              <label className="block text-[11px] font-bold text-slate-600 mb-1">Logo Zoom: {settings.logo_zoom || 100}%</label>
+              <input
+                type="range"
+                min="50"
+                max="200"
+                value={settings.logo_zoom || 100}
+                onChange={(e) => setSettings({ ...settings, logo_zoom: e.target.value })}
+                className="w-full accent-indigo-600"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] font-bold text-slate-600 mb-1">Menu Zoom: {settings.menu_zoom || 100}%</label>
+              <input
+                type="range"
+                min="50"
+                max="115"
+                value={settings.menu_zoom || 100}
+                onChange={(e) => setSettings({ ...settings, menu_zoom: e.target.value })}
+                className="w-full accent-indigo-600"
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* Social Media Links */}
+        <div className="p-5 bg-slate-50 border border-slate-200/80 rounded-2xl space-y-4">
+          <label className="block text-xs font-bold text-slate-800 uppercase tracking-wider">Social Media Links</label>
+          <p className="text-[11px] text-slate-500">These links will appear in the website footer. Leave blank to hide the icon.</p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {[
+              { key: 'facebook_url', label: 'Facebook URL', placeholder: 'https://facebook.com/jkkmihscp' },
+              { key: 'twitter_url', label: 'Twitter / X URL', placeholder: 'https://twitter.com/jkkmihscp' },
+              { key: 'youtube_url', label: 'YouTube URL', placeholder: 'https://youtube.com/@jkkmihscp' },
+              { key: 'linkedin_url', label: 'LinkedIn URL', placeholder: 'https://linkedin.com/school/jkkm' },
+              { key: 'instagram_url', label: 'Instagram URL', placeholder: 'https://instagram.com/jkkmihscp' },
+            ].map(({ key, label, placeholder }) => (
+              <div key={key}>
+                <label className="block text-[11px] font-bold text-slate-600 mb-1">{label}</label>
+                <input
+                  type="url"
+                  value={settings[key] || ''}
+                  onChange={(e) => setSettings({ ...settings, [key]: e.target.value })}
+                  placeholder={placeholder}
+                  className="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all"
+                />
+              </div>
+            ))}
           </div>
         </div>
 

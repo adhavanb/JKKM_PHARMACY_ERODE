@@ -3,6 +3,9 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { FaUserGraduate, FaFlask, FaRegEnvelope, FaRegAddressBook } from 'react-icons/fa';
 import { dailyPrograms } from '../data/calendarData';
+import Skeleton from '../components/UI/Skeleton';
+import SmartImage from '../components/UI/SmartImage';
+import { getCache, setCache } from '../utils/apiCache';
 
 const programs = [
   {
@@ -97,12 +100,12 @@ export default function Academics() {
   const [activeTab, setActiveTab] = useState('programs');
   const [dbContentMap, setDbContentMap] = useState({});
   const [tabs, setTabs] = useState(defaultTabs);
-  const [dynamicNonTeaching, setDynamicNonTeaching] = useState(nonTeachingStaff);
-  const [dynamicSyllabusFiles, setDynamicSyllabusFiles] = useState(syllabusFiles);
-  const [pageItems, setPageItems] = useState([]);
+  const [dynamicNonTeaching, setDynamicNonTeaching] = useState(null); // null = loading
+  const [dynamicSyllabusFiles, setDynamicSyllabusFiles] = useState(null); // null = loading
+  const [pageItems, setPageItems] = useState(null); // null = loading
 
   // Teaching Faculty States
-  const [teachingFaculty, setTeachingFaculty] = useState([]);
+  const [teachingFaculty, setTeachingFaculty] = useState(null); // null = loading
   const [selectedDept, setSelectedDept] = useState('All');
   const [selectedFaculty, setSelectedFaculty] = useState(null);
 
@@ -122,151 +125,128 @@ export default function Academics() {
     title: 'Daily Programs & Health Awareness Calendar',
     content_text: 'Comprehensive year-round schedule of international health days, medical observances, and institutional programs observed across all 12 months.'
   });
-  const [dynamicDailyPrograms, setDynamicDailyPrograms] = useState(dailyPrograms);
-  const [scheduleOutline, setScheduleOutline] = useState(calendarEvents);
+  const [dynamicDailyPrograms, setDynamicDailyPrograms] = useState(null); // null = loading
+  const [scheduleOutline, setScheduleOutline] = useState(null); // null = loading
 
   useEffect(() => {
-    // Fetch Schedule Outline
-    fetch('/api/academic_schedule.php?public=true')
-      .then(res => res.json())
-      .then(data => {
+    const controller = new AbortController();
+    const signal = controller.signal;
+    let alive = true;
+
+    const fetchJson = (url) => {
+      const cached = getCache(url);
+      if (cached !== null) return Promise.resolve(cached);
+      return fetch(url, { signal })
+        .then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); })
+        .then(json => { setCache(url, json); return json; });
+    };
+
+    Promise.allSettled([
+      fetchJson('/api/academic_schedule.php?public=true'),
+      fetchJson('/api/page_items.php?page_key=academics&public=true'),
+      fetchJson('/api/faculty.php?type=non-teaching'),
+      fetchJson('/api/page_items.php?page_key=academics&section_key=academics-syllabus&public=true'),
+      fetchJson('/api/content.php?page_key=academics&section_key=academics-annual-calendar'),
+      fetchJson('/api/academic_calendar.php?public=true'),
+      fetchJson('/api/content.php?page_key=academics'),
+      fetchJson('/api/menu_settings.php'),
+      fetchJson('/api/faculty.php?type=teaching'),
+    ]).then(([schedRes, itemsRes, nonTeachRes, syllabusRes, calHdrRes, calDataRes, contentRes, menuRes, teachRes]) => {
+      if (!alive) return;
+
+      // Schedule outline
+      if (schedRes.status === 'fulfilled') {
+        const data = schedRes.value;
         if (data.status === 'success' && Array.isArray(data.data) && data.data.length > 0) {
-          setScheduleOutline(data.data.map(item => ({
-            term: item.session_name,
-            dates: item.timeline_range,
-            status: item.status
+          setScheduleOutline(data.data.map(item => ({ term: item.session_name, dates: item.timeline_range, status: item.status })));
+        } else { setScheduleOutline(calendarEvents); }
+      } else { setScheduleOutline(calendarEvents); }
+
+      // Page items
+      if (itemsRes.status === 'fulfilled') {
+        const resData = itemsRes.value;
+        if (resData.status === 'success' && Array.isArray(resData.data)) setPageItems(resData.data);
+        else setPageItems([]);
+      } else { setPageItems([]); }
+
+      // Non-teaching staff
+      if (nonTeachRes.status === 'fulfilled') {
+        const resData = nonTeachRes.value;
+        if (resData.status === 'success' && Array.isArray(resData.data) && resData.data.length > 0) {
+          setDynamicNonTeaching(resData.data.map((item, idx) => ({
+            sno: idx + 1, id: item.id, name: item.name, role: item.designation,
+            dept: item.department, image_url: item.image_url, qualification: item.qualification,
+            email: 'admin@jkkm.net', bio: item.experience || 'Dedicated member of the administrative and non-teaching staff.'
           })));
-        }
-      })
-      .catch(() => {});
+        } else { setDynamicNonTeaching(nonTeachingStaff); }
+      } else { setDynamicNonTeaching(nonTeachingStaff); }
 
-    // Fetch repeatable items for Academics page
-    fetch('/api/page_items.php?page_key=academics&public=true')
-      .then(res => res.json())
-      .then(resData => {
-        if (resData.status === 'success' && Array.isArray(resData.data)) {
-          setPageItems(resData.data);
-        }
-      })
-      .catch(() => {});
-    // Fetch Non-Teaching staff
-    fetch('/api/faculty.php?type=non-teaching')
-      .then((res) => res.json())
-      .then((resData) => {
+      // Syllabus files
+      if (syllabusRes.status === 'fulfilled') {
+        const resData = syllabusRes.value;
         if (resData.status === 'success' && Array.isArray(resData.data) && resData.data.length > 0) {
-          setDynamicNonTeaching(
-            resData.data.map((item, idx) => ({
-              sno: idx + 1,
-              id: item.id,
-              name: item.name,
-              role: item.designation,
-              dept: item.department,
-              image_url: item.image_url,
-              qualification: item.qualification,
-              email: 'admin@jkkm.net',
-              bio: item.experience || 'Dedicated member of the administrative and non-teaching staff.'
-            }))
-          );
-        }
-      })
-      .catch(() => {});
+          setDynamicSyllabusFiles(resData.data.map(d => ({ course: d.subtitle, name: d.title, link: d.link_url })));
+        } else { setDynamicSyllabusFiles(syllabusFiles); }
+      } else { setDynamicSyllabusFiles(syllabusFiles); }
 
-    // Fetch Syllabus PDFs
-    fetch('/api/page_items.php?page_key=academics&section_key=academics-syllabus&public=true')
-      .then((res) => res.json())
-      .then((resData) => {
-        if (resData.status === 'success' && Array.isArray(resData.data) && resData.data.length > 0) {
-          setDynamicSyllabusFiles(
-            resData.data.map((d) => ({
-              course: d.subtitle,
-              name: d.title,
-              link: d.link_url
-            }))
-          );
-        }
-      })
-      .catch(() => {});
+      // Calendar header
+      if (calHdrRes.status === 'fulfilled') {
+        const data = calHdrRes.value;
+        if (data.status === 'success' && data.data) setCalendarHeader(data.data);
+      }
 
-    // Fetch Calendar Header
-    fetch('/api/content.php?page_key=academics&section_key=academics-annual-calendar')
-      .then(res => res.json())
-      .then(data => {
-        if (data.status === 'success' && data.data) {
-          setCalendarHeader(data.data);
-        }
-      })
-      .catch(() => {});
-
-    // Fetch Calendar Data
-    fetch('/api/academic_calendar.php?public=true')
-      .then(res => res.json())
-      .then(data => {
+      // Calendar data
+      if (calDataRes.status === 'fulfilled') {
+        const data = calDataRes.value;
         if (data.status === 'success' && Array.isArray(data.data) && data.data.length > 0) {
-          const formatted = data.data.map(m => ({
-            month: m.month_name,
-            events: m.events.map(e => ({
-              date: e.date_label,
-              title: e.event_name
-            }))
-          }));
-          setDynamicDailyPrograms(formatted);
-        }
-      })
-      .catch(() => {});
+          setDynamicDailyPrograms(data.data.map(m => ({ month: m.month_name, events: m.events.map(e => ({ date: e.date_label, title: e.event_name })) })));
+        } else { setDynamicDailyPrograms(dailyPrograms); }
+      } else { setDynamicDailyPrograms(dailyPrograms); }
 
-    fetch('/api/content.php?page_key=academics')
-      .then((res) => res.json())
-      .then((resData) => {
+      // Content map
+      if (contentRes.status === 'fulfilled') {
+        const resData = contentRes.value;
         if (resData.status === 'success' && Array.isArray(resData.data)) {
           const map = {};
-          resData.data.forEach((item) => {
-            map[item.section_key] = item;
-          });
+          resData.data.forEach(item => { map[item.section_key] = item; });
           setDbContentMap(map);
         }
-      })
-      .catch(() => {});
+      }
 
-    fetch('/api/menu_settings.php')
-      .then(r => r.json())
-      .then(res => {
+      // Menu settings (tabs)
+      if (menuRes.status === 'fulfilled') {
+        const res = menuRes.value;
         if (res.status === 'success' && Array.isArray(res.data)) {
-          const match = res.data.find(m => 
-            m.name.toLowerCase().includes('academic') || 
+          const match = res.data.find(m =>
+            m.name.toLowerCase().includes('academic') ||
             (m.dropdown && m.dropdown.some(s => s.path.startsWith('/academics/')))
           );
           if (match && Array.isArray(match.dropdown)) {
-            const list = match.dropdown.map(s => {
-              const tid = s.path.split('/').pop();
-              const norm = tid === 'non-teaching-faculty' ? 'non-teaching' : tid;
-              const old = defaultTabs.find(t => t.id === norm);
-              return old 
-                ? { ...old, name: s.name }
-                : { id: norm, sectionKey: `academics-${norm}`, name: s.name, title: s.name };
+            const dynamicTabs = match.dropdown.map(sub => {
+              const tabId = sub.path.split('/').pop();
+              const existing = defaultTabs.find(t => t.id === tabId);
+              if (existing) return { ...existing, name: sub.name };
+              return { id: tabId, name: sub.name };
             });
-            setTabs(list);
+            setTabs(dynamicTabs);
           }
         }
-      })
-      .catch(() => {});
-    // Fetch Teaching Faculty
-    fetch('/api/faculty.php?type=teaching')
-      .then(res => res.json())
-      .then(data => {
-        if (data.status === 'success' && Array.isArray(data.data)) {
-          setTeachingFaculty(data.data.map(fac => ({
-            id: fac.id,
-            name: fac.name,
-            role: fac.designation,
-            dept: fac.department,
-            email: 'admin@jkkm.net', 
-            image_url: fac.image_url,
-            qualification: fac.qualification,
-            bio: fac.experience
+      }
+
+      // Teaching faculty
+      if (teachRes.status === 'fulfilled') {
+        const resData = teachRes.value;
+        if (resData.status === 'success' && Array.isArray(resData.data) && resData.data.length > 0) {
+          setTeachingFaculty(resData.data.map(item => ({
+            id: item.id, name: item.name, role: item.designation,
+            dept: item.department, image_url: item.image_url, qualification: item.qualification,
+            email: item.email || 'admin@jkkm.net', bio: item.experience || 'Experienced member of JKKM pharmacy teaching staff.'
           })));
-        }
-      })
-      .catch(() => {});
+        } else { setTeachingFaculty([]); }
+      } else { setTeachingFaculty([]); }
+    });
+
+    return () => { alive = false; controller.abort(); };
   }, []);
 
   useEffect(() => {
@@ -289,19 +269,21 @@ export default function Academics() {
     navigate(`/academics/${id}`);
   };
 
-  const getSectionItems = (sectionKey) => pageItems.filter(item => item.section_key === sectionKey);
+  const getSectionItems = (sectionKey) => (pageItems || []).filter(item => item.section_key === sectionKey);
 
-  const programsItems = getSectionItems('academics-programs');
-  const dynamicPrograms = programsItems.length > 0
-    ? programsItems.map((item, idx) => ({
-        id: `prog-${idx}`,
-        name: item.title,
-        duration: item.subtitle,
-        desc: item.description,
-        eligibility: item.button_text,
-        link_url: item.link_url
-      }))
-    : programs;
+  const programsItems = pageItems ? getSectionItems('academics-programs') : null;
+  const dynamicPrograms = programsItems
+    ? (programsItems.length > 0
+        ? programsItems.map((item, idx) => ({
+            id: `prog-${idx}`,
+            name: item.title,
+            duration: item.subtitle,
+            desc: item.description,
+            eligibility: item.button_text,
+            link_url: item.link_url
+          }))
+        : programs)
+    : null;
 
   return (
     <div className="min-h-screen bg-transparent py-12 px-6">
@@ -354,43 +336,47 @@ export default function Academics() {
                   <span>➜</span>
                 </a>
               </div>
-              {dynamicPrograms.map((prog, idx) => (
-                <div
-                  key={prog.id}
-                  className="bg-white border border-slate-100 p-8 rounded-[2rem] shadow-xl shadow-slate-100 flex flex-col gap-4 relative overflow-hidden"
-                >
-                  <div className="absolute top-0 left-0 w-2 h-full bg-primary" />
-                  <span className="text-primary/40 font-bold font-poppins text-5xl absolute top-6 right-8 select-none">
-                    0{idx + 1}
-                  </span>
-                  <h3 className="text-xl sm:text-2xl font-bold font-poppins text-dark"><span dangerouslySetInnerHTML={{ __html: prog.name }}></span ></h3>
-                  <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm font-semibold text-slate-500">
-                    <div className="flex items-center gap-1.5">
-                      <span className="w-1.5 h-1.5 rounded-full bg-accent" />
-                      <span>Duration: {prog.duration}</span>
+              {dynamicPrograms === null ? (
+                <Skeleton type="card" count={4} />
+              ) : (
+                dynamicPrograms.map((prog, idx) => (
+                  <div
+                    key={prog.id}
+                    className="bg-white border border-slate-100 p-8 rounded-[2rem] shadow-xl shadow-slate-100 flex flex-col gap-4 relative overflow-hidden"
+                  >
+                    <div className="absolute top-0 left-0 w-2 h-full bg-primary" />
+                    <span className="text-primary/40 font-bold font-poppins text-5xl absolute top-6 right-8 select-none">
+                      0{idx + 1}
+                    </span>
+                    <h3 className="text-xl sm:text-2xl font-bold font-poppins text-dark"><span dangerouslySetInnerHTML={{ __html: prog.name }}></span ></h3>
+                    <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm font-semibold text-slate-500">
+                      <div className="flex items-center gap-1.5">
+                        <span className="w-1.5 h-1.5 rounded-full bg-accent" />
+                        <span>Duration: {prog.duration}</span>
+                      </div>
                     </div>
-                  </div>
-                  <p className="text-slate-600 text-base leading-relaxed text-justify mt-2"><span dangerouslySetInnerHTML={{ __html: prog.desc }}></span ></p>
-                  <div className="mt-4 bg-slate-50 rounded-2xl p-5 border border-slate-100">
-                    <h4 className="text-sm font-bold text-dark font-poppins mb-2 uppercase tracking-wide">
-                      Admission Eligibility:
-                    </h4>
-                    <p className="text-sm text-slate-600 leading-relaxed text-justify"><span dangerouslySetInnerHTML={{ __html: prog.eligibility }}></span ></p>
-                  </div>
-                  {prog.link_url && (
-                    <div className="mt-4">
-                      <a
-                        href={prog.link_url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center justify-center gap-2 px-6 py-3 bg-[#6344FF] hover:bg-[#5233E8] text-white rounded-xl font-bold text-sm transition-colors shadow-md"
-                      >
-                        Download PDF
-                      </a>
+                    <p className="text-slate-600 text-base leading-relaxed text-justify mt-2"><span dangerouslySetInnerHTML={{ __html: prog.desc }}></span ></p>
+                    <div className="mt-4 bg-slate-50 rounded-2xl p-5 border border-slate-100">
+                      <h4 className="text-sm font-bold text-dark font-poppins mb-2 uppercase tracking-wide">
+                        Admission Eligibility:
+                      </h4>
+                      <p className="text-sm text-slate-600 leading-relaxed text-justify"><span dangerouslySetInnerHTML={{ __html: prog.eligibility }}></span ></p>
                     </div>
-                  )}
-                </div>
-              ))}
+                    {prog.link_url && (
+                      <div className="mt-4">
+                        <a
+                          href={prog.link_url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center justify-center gap-2 px-6 py-3 bg-[#6344FF] hover:bg-[#5233E8] text-white rounded-xl font-bold text-sm transition-colors shadow-md"
+                        >
+                          Download PDF
+                        </a>
+                      </div>
+                    )}
+                  </div>
+                ))
+              )}
             </motion.div>
           )}
 
@@ -406,36 +392,40 @@ export default function Academics() {
                 <h3 className="text-2xl font-bold font-poppins text-dark border-l-4 border-primary pl-4 mb-8">
                   Academic Schedule Outline
                 </h3>
-                <div className="overflow-x-auto" data-lenis-prevent="true">
-                  <table className="w-full text-base text-left">
-                    <thead>
-                      <tr className="border-b border-slate-100 text-slate-400 text-sm uppercase tracking-wider font-semibold">
-                        <th className="py-4 px-6 font-bold">Academic Session / Term</th>
-                        <th className="py-4 px-6 font-bold">Timeline Range</th>
-                        <th className="py-4 px-6 font-bold text-center">Status</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-50 text-slate-600">
-                      {scheduleOutline.map((item, idx) => (
-                        <tr key={idx} className="hover:bg-slate-50/50 transition-colors">
-                          <td className="py-4 px-6 font-bold text-dark font-poppins"><span dangerouslySetInnerHTML={{ __html: item.term }}></span ></td>
-                          <td className="py-4 px-6"><span dangerouslySetInnerHTML={{ __html: item.dates }}></span ></td>
-                          <td className="py-4 px-6 text-center">
-                            <span
-                              className={`inline-block px-3 py-1 rounded-full text-sm font-bold ${
-                                item.status === 'Completed'
-                                  ? 'bg-slate-100 text-slate-500'
-                                  : item.status === 'Active'
-                                  ? 'bg-emerald-50 text-emerald-600'
-                                  : 'bg-primary/5 text-primary'
-                              }`}
-                            ><span dangerouslySetInnerHTML={{ __html: item.status }}></span ></span>
-                          </td>
+                {scheduleOutline === null ? (
+                  <Skeleton type="table-row" count={5} cols={3} />
+                ) : (
+                  <div className="overflow-x-auto" data-lenis-prevent="true">
+                    <table className="w-full text-base text-left">
+                      <thead>
+                        <tr className="border-b border-slate-100 text-slate-400 text-sm uppercase tracking-wider font-semibold">
+                          <th className="py-4 px-6 font-bold">Academic Session / Term</th>
+                          <th className="py-4 px-6 font-bold">Timeline Range</th>
+                          <th className="py-4 px-6 font-bold text-center">Status</th>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                      </thead>
+                      <tbody className="divide-y divide-slate-50 text-slate-600">
+                        {scheduleOutline.map((item, idx) => (
+                          <tr key={idx} className="hover:bg-slate-50/50 transition-colors">
+                            <td className="py-4 px-6 font-bold text-dark font-poppins"><span dangerouslySetInnerHTML={{ __html: item.term }}></span ></td>
+                            <td className="py-4 px-6"><span dangerouslySetInnerHTML={{ __html: item.dates }}></span ></td>
+                            <td className="py-4 px-6 text-center">
+                              <span
+                                className={`inline-block px-3 py-1 rounded-full text-sm font-bold ${
+                                  item.status === 'Completed'
+                                    ? 'bg-slate-100 text-slate-500'
+                                    : item.status === 'Active'
+                                    ? 'bg-emerald-50 text-emerald-600'
+                                    : 'bg-primary/5 text-primary'
+                                }`}
+                              ><span dangerouslySetInnerHTML={{ __html: item.status }}></span ></span>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
               </div>
 
               {/* Daily Programs - Health & Observance Calendar (Jan - Dec) */}
@@ -446,21 +436,27 @@ export default function Academics() {
                   <p className="text-slate-500 text-base mt-2 whitespace-pre-line"><span dangerouslySetInnerHTML={{ __html: calendarHeader.content_text }}></span ></p>
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                  {dynamicDailyPrograms.map((monthGroup, mIdx) => (
-                    <div key={mIdx} className="bg-slate-50 border border-slate-100 rounded-2xl p-6 flex flex-col gap-3 hover:border-primary/20 transition-all">
-                      <h4 className="font-bold text-xl font-poppins text-primary border-b border-slate-200 pb-2"><span dangerouslySetInnerHTML={{ __html: monthGroup.month }}></span ></h4>
-                      <ul className="flex flex-col gap-2.5 mt-1">
-                        {monthGroup.events.map((ev, eIdx) => (
-                          <li key={eIdx} className="flex flex-col gap-0.5">
-                            <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider"><span dangerouslySetInnerHTML={{ __html: ev.date }}></span ></span>
-                            <span className="text-sm font-bold text-slate-700 leading-snug"><span dangerouslySetInnerHTML={{ __html: ev.title }}></span ></span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  ))}
-                </div>
+                {dynamicDailyPrograms === null ? (
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    {[1, 2, 3].map(i => <div key={i} className="skeleton-shimmer h-40 rounded-2xl" />)}
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    {dynamicDailyPrograms.map((monthGroup, mIdx) => (
+                      <div key={mIdx} className="bg-slate-50 border border-slate-100 rounded-2xl p-6 flex flex-col gap-3 hover:border-primary/20 transition-all">
+                        <h4 className="font-bold text-xl font-poppins text-primary border-b border-slate-200 pb-2"><span dangerouslySetInnerHTML={{ __html: monthGroup.month }}></span ></h4>
+                        <ul className="flex flex-col gap-2.5 mt-1">
+                          {monthGroup.events.map((ev, eIdx) => (
+                            <li key={eIdx} className="flex flex-col gap-0.5">
+                              <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider"><span dangerouslySetInnerHTML={{ __html: ev.date }}></span ></span>
+                              <span className="text-sm font-bold text-slate-700 leading-snug"><span dangerouslySetInnerHTML={{ __html: ev.title }}></span ></span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             </motion.div>
           )}
@@ -495,41 +491,45 @@ export default function Academics() {
               </div>
 
               {/* Grid List */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 pt-4">
-                {(selectedDept === 'All' ? teachingFaculty : teachingFaculty.filter(fac => fac.dept === selectedDept)).map((fac) => (
-                  <motion.div
-                    layout
-                    initial={{ opacity: 0, scale: 0.9 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    exit={{ opacity: 0, scale: 0.9 }}
-                    transition={{ duration: 0.3 }}
-                    key={fac.id}
-                    onClick={() => setSelectedFaculty(fac)}
-                    className="p-6 bg-white border border-slate-100 rounded-3xl shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300 cursor-pointer flex flex-col items-center text-center group"
-                  >
-                    <div className="w-24 h-24 rounded-full bg-gradient-to-tr from-primary to-accent p-[3px] shadow-md group-hover:scale-105 transition-transform shrink-0">
-                      <div className="w-full h-full rounded-full bg-white flex items-center justify-center font-bold text-xl text-primary font-poppins overflow-hidden">
-                        {fac.image_url ? (
-                          <img src={fac.image_url} alt={fac.name} className="w-full h-full object-cover object-top" />
-                        ) : (
-                          getInitials(fac.name)
-                        )}
+              {teachingFaculty === null ? (
+                <Skeleton type="faculty-card" count={8} />
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 pt-4">
+                  {(selectedDept === 'All' ? teachingFaculty : teachingFaculty.filter(fac => fac.dept === selectedDept)).map((fac) => (
+                    <motion.div
+                      layout
+                      initial={{ opacity: 0, scale: 0.9 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      exit={{ opacity: 0, scale: 0.9 }}
+                      transition={{ duration: 0.3 }}
+                      key={fac.id}
+                      onClick={() => setSelectedFaculty(fac)}
+                      className="p-6 bg-white border border-slate-100 rounded-3xl shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300 cursor-pointer flex flex-col items-center text-center group"
+                    >
+                      <div className="w-24 h-24 rounded-full bg-gradient-to-tr from-primary to-accent p-[3px] shadow-md group-hover:scale-105 transition-transform shrink-0">
+                        <div className="w-full h-full rounded-full bg-white flex items-center justify-center font-bold text-xl text-primary font-poppins overflow-hidden">
+                          {fac.image_url ? (
+                            <SmartImage src={fac.image_url} alt={fac.name} aspectRatio="1/1" containerClassName="w-full h-full rounded-full" className="object-top" />
+                          ) : (
+                            getInitials(fac.name)
+                          )}
+                        </div>
                       </div>
-                    </div>
 
-                    {/* Title & Detail */}
-                    <h3 className="text-sm font-bold font-poppins text-dark mt-6 group-hover:text-primary transition-colors">
-                      <span dangerouslySetInnerHTML={{ __html: fac.name }}></span>
-                    </h3>
-                    <p className="text-[11px] text-slate-400 font-semibold uppercase tracking-wider mt-1">
-                      <span dangerouslySetInnerHTML={{ __html: fac.role }}></span>
-                    </p>
-                    <span className="text-[9px] bg-slate-50 text-slate-500 font-bold px-3 py-1 rounded-full border border-slate-100 mt-4">
-                      <span dangerouslySetInnerHTML={{ __html: fac.dept }}></span>
-                    </span>
-                  </motion.div>
-                ))}
-              </div>
+                      {/* Title & Detail */}
+                      <h3 className="text-sm font-bold font-poppins text-dark mt-6 group-hover:text-primary transition-colors">
+                        <span dangerouslySetInnerHTML={{ __html: fac.name }}></span>
+                      </h3>
+                      <p className="text-[11px] text-slate-400 font-semibold uppercase tracking-wider mt-1">
+                        <span dangerouslySetInnerHTML={{ __html: fac.role }}></span>
+                      </p>
+                      <span className="text-[9px] bg-slate-50 text-slate-500 font-bold px-3 py-1 rounded-full border border-slate-100 mt-4">
+                        <span dangerouslySetInnerHTML={{ __html: fac.dept }}></span>
+                      </span>
+                    </motion.div>
+                  ))}
+                </div>
+              )}
             </motion.div>
           )}
 
@@ -545,36 +545,40 @@ export default function Academics() {
                 Non-Teaching & Administrative Staff
               </h3>
               
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
-                {dynamicNonTeaching.map((staff) => (
-                  <motion.div
-                    layout
-                    initial={{ opacity: 0, scale: 0.9 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    exit={{ opacity: 0, scale: 0.9 }}
-                    transition={{ duration: 0.3 }}
-                    key={staff.id || staff.sno}
-                    onClick={() => setSelectedStaff(staff)}
-                    className="p-6 bg-white border border-slate-100 rounded-3xl shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300 cursor-pointer flex flex-col items-center text-center group"
-                  >
-                    <div className="w-24 h-24 rounded-full bg-gradient-to-tr from-primary to-accent p-[3px] shadow-md group-hover:scale-105 transition-transform">
-                      <div className="w-full h-full rounded-full bg-white flex items-center justify-center font-bold text-xl text-primary font-poppins overflow-hidden">
-                        {staff.image_url ? (
-                          <img src={staff.image_url} alt={staff.name} className="w-full h-full object-cover object-top" />
-                        ) : (
-                          getInitials(staff.name)
-                        )}
+              {dynamicNonTeaching === null ? (
+                <Skeleton type="faculty-card" count={8} />
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
+                  {dynamicNonTeaching.map((staff) => (
+                    <motion.div
+                      layout
+                      initial={{ opacity: 0, scale: 0.9 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      exit={{ opacity: 0, scale: 0.9 }}
+                      transition={{ duration: 0.3 }}
+                      key={staff.id || staff.sno}
+                      onClick={() => setSelectedStaff(staff)}
+                      className="p-6 bg-white border border-slate-100 rounded-3xl shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300 cursor-pointer flex flex-col items-center text-center group"
+                    >
+                      <div className="w-24 h-24 rounded-full bg-gradient-to-tr from-primary to-accent p-[3px] shadow-md group-hover:scale-105 transition-transform">
+                        <div className="w-full h-full rounded-full bg-white flex items-center justify-center font-bold text-xl text-primary font-poppins overflow-hidden">
+                          {staff.image_url ? (
+                            <SmartImage src={staff.image_url} alt={staff.name} aspectRatio="1/1" containerClassName="w-full h-full rounded-full" className="object-top" />
+                          ) : (
+                            getInitials(staff.name)
+                          )}
+                        </div>
                       </div>
-                    </div>
 
-                    <h3 className="text-md font-bold font-poppins text-dark mt-6 group-hover:text-primary transition-colors"><span dangerouslySetInnerHTML={{ __html: staff.name }}></span ></h3>
-                    <p className="text-sm text-slate-400 font-semibold uppercase tracking-wider mt-1"><span dangerouslySetInnerHTML={{ __html: staff.role }}></span ></p>
-                    <span className="text-[10px] bg-slate-50 text-slate-500 font-bold px-3 py-1 rounded-full border border-slate-100 mt-4">
-                      {staff.dept || 'Administration'}
-                    </span>
-                  </motion.div>
-                ))}
-              </div>
+                      <h3 className="text-md font-bold font-poppins text-dark mt-6 group-hover:text-primary transition-colors"><span dangerouslySetInnerHTML={{ __html: staff.name }}></span ></h3>
+                      <p className="text-sm text-slate-400 font-semibold uppercase tracking-wider mt-1"><span dangerouslySetInnerHTML={{ __html: staff.role }}></span ></p>
+                      <span className="text-[10px] bg-slate-50 text-slate-500 font-bold px-3 py-1 rounded-full border border-slate-100 mt-4">
+                        {staff.dept || 'Administration'}
+                      </span>
+                    </motion.div>
+                  ))}
+                </div>
+              )}
             </motion.div>
           )}
 
@@ -601,7 +605,7 @@ export default function Academics() {
                   <div className="flex flex-col sm:flex-row items-center gap-6 pb-6 border-b border-slate-100 text-center sm:text-left">
                     <div className="w-32 h-32 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold text-4xl overflow-hidden shrink-0 shadow-md border-4 border-white">
                       {selectedStaff.image_url ? (
-                        <img src={selectedStaff.image_url} alt={selectedStaff.name} className="w-full h-full object-cover object-top" />
+                        <SmartImage src={selectedStaff.image_url} alt={selectedStaff.name} aspectRatio="1/1" containerClassName="w-full h-full rounded-full" className="object-top" />
                       ) : (
                         getInitials(selectedStaff.name)
                       )}
@@ -679,7 +683,7 @@ export default function Academics() {
                   <div className="flex flex-col sm:flex-row items-center gap-8 pb-8 border-b border-slate-100 text-center sm:text-left">
                     <div className="w-48 h-48 sm:w-56 sm:h-56 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold text-5xl overflow-hidden shrink-0 shadow-lg border-4 border-white relative group">
                       {selectedFaculty.image_url ? (
-                        <img src={selectedFaculty.image_url} alt={selectedFaculty.name} className="w-full h-full object-cover object-top hover:scale-110 transition-transform duration-500" />
+                        <SmartImage src={selectedFaculty.image_url} alt={selectedFaculty.name} aspectRatio="1/1" containerClassName="w-full h-full rounded-full" className="object-top hover:scale-110 transition-transform duration-500" />
                       ) : (
                         getInitials(selectedFaculty.name)
                       )}
@@ -744,28 +748,32 @@ export default function Academics() {
               exit={{ opacity: 0, y: -15 }}
               className="grid grid-cols-1 md:grid-cols-2 gap-6"
             >
-              {dynamicSyllabusFiles.map((item, idx) => (
-                <div
-                  key={idx}
-                  className="bg-white border border-slate-100 p-8 rounded-[2rem] shadow-xl shadow-slate-100 flex flex-col justify-between items-start gap-6 hover:shadow-2xl transition-all"
-                >
-                  <div className="flex flex-col gap-2">
-                    <span className="text-accent text-sm font-extrabold uppercase tracking-widest bg-accent/10 px-3 py-1 rounded-md"><span dangerouslySetInnerHTML={{ __html: item.course }}></span ></span>
-                    <h3 className="text-lg font-bold font-poppins text-dark mt-2"><span dangerouslySetInnerHTML={{ __html: item.name }}></span ></h3>
-                    <p className="text-slate-500 text-sm">
-                      Official Pharmacy Council of India (PCI) syllabus & curriculum structures.
-                    </p>
-                  </div>
-                  <a
-                    href={item.link}
-                    download
-                    className="w-full text-center bg-primary hover:bg-primary-dark text-white font-bold text-sm py-3.5 rounded-xl shadow-md transition-all flex items-center justify-center gap-2"
+              {dynamicSyllabusFiles === null ? (
+                <div className="md:col-span-2"><Skeleton type="file-list" count={4} /></div>
+              ) : (
+                dynamicSyllabusFiles.map((item, idx) => (
+                  <div
+                    key={idx}
+                    className="bg-white border border-slate-100 p-8 rounded-[2rem] shadow-xl shadow-slate-100 flex flex-col justify-between items-start gap-6 hover:shadow-2xl transition-all"
                   >
-                    <span>Download Syllabus PDF</span>
-                    <span>↓</span>
-                  </a>
-                </div>
-              ))}
+                    <div className="flex flex-col gap-2">
+                      <span className="text-accent text-sm font-extrabold uppercase tracking-widest bg-accent/10 px-3 py-1 rounded-md"><span dangerouslySetInnerHTML={{ __html: item.course }}></span ></span>
+                      <h3 className="text-lg font-bold font-poppins text-dark mt-2"><span dangerouslySetInnerHTML={{ __html: item.name }}></span ></h3>
+                      <p className="text-slate-500 text-sm">
+                        Official Pharmacy Council of India (PCI) syllabus & curriculum structures.
+                      </p>
+                    </div>
+                    <a
+                      href={item.link}
+                      download
+                      className="w-full text-center bg-primary hover:bg-primary-dark text-white font-bold text-sm py-3.5 rounded-xl shadow-md transition-all flex items-center justify-center gap-2"
+                    >
+                      <span>Download Syllabus PDF</span>
+                      <span>↓</span>
+                    </a>
+                  </div>
+                ))
+              )}
             </motion.div>
           )}
 

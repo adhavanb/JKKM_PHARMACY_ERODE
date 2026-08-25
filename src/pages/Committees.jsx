@@ -106,6 +106,7 @@ const defaultHealthFacilities = [
 const defaultTabs = [
   { id: 'anti-ragging', name: 'Anti Ragging' },
   { id: 'sexual-harassment', name: 'Sexual Harassment Committee' },
+  { id: 'internal-complaints', name: 'Internal Complaints Committee' },
   { id: 'sc-st', name: 'SC/ST Cell' },
   { id: 'grievance-redressal', name: 'Grievance Redressal' },
   { id: 'nss', name: 'NSS Committee' },
@@ -283,15 +284,9 @@ export default function Committees() {
     <div className="min-h-screen bg-transparent py-12 px-6">
       {/* Header */}
       <div className="max-w-7xl mx-auto mb-16 text-center">
-        <span className="text-sm font-bold uppercase tracking-widest text-primary bg-primary/10 px-4 py-2 rounded-full">
-          {headerData.subtitle || 'Governance & Welfare'}
-        </span>
-        <h1 className="text-4xl sm:text-5xl font-extrabold text-dark mt-6 font-poppins">
-          {headerData.title || 'Committees & Welfare Cells'}
-        </h1>
-        <p className="text-slate-500 max-w-xl mx-auto mt-4 text-base leading-relaxed">
-          {headerData.content_text || 'Ensuring student safety, legal compliance, rights protection, and community engagement.'}
-        </p>
+        <span className="text-sm font-bold uppercase tracking-widest text-primary bg-primary/10 px-4 py-2 rounded-full" dangerouslySetInnerHTML={{ __html: headerData.subtitle || 'Governance & Welfare' }}></span>
+        <h1 className="text-4xl sm:text-5xl font-extrabold text-dark mt-6 font-poppins" dangerouslySetInnerHTML={{ __html: headerData.title || 'Committees & Welfare Cells' }}></h1>
+        <p className="text-slate-500 max-w-xl mx-auto mt-4 text-base leading-relaxed" dangerouslySetInnerHTML={{ __html: headerData.content_text || 'Ensuring student safety, legal compliance, rights protection, and community engagement.' }}></p>
       </div>
 
       {/* Tabs Menu */}
@@ -394,9 +389,9 @@ export default function Committees() {
             </motion.div>
           )}
 
-          {activeTab === 'sexual-harassment' && (
+          {['sexual-harassment', 'internal-complaints'].includes(activeTab) && (
             <motion.div
-              key="sexual-harassment"
+              key={activeTab}
               initial={{ opacity: 0, y: 15 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -15 }}
@@ -405,9 +400,11 @@ export default function Committees() {
               {/* Introduction and POSH laws */}
               <div className="bg-white border border-slate-100 p-8 sm:p-12 rounded-[2.5rem] shadow-xl shadow-slate-100 flex flex-col gap-6">
                 <h3 className="text-2xl font-bold font-poppins text-dark border-l-4 border-primary pl-4">
-                  {shcData.info.title || 'Sexual Harassment Prevention Committee'}
+                  {activeTab === 'internal-complaints'
+                    ? 'Internal Complaints Committee (ICC)'
+                    : (shcData.info.title || 'Sexual Harassment Prevention Committee')}
                 </h3>
-                <p className="text-slate-600 text-base leading-relaxed text-justify font-normal"><span dangerouslySetInnerHTML={{ __html: shcData.info.content_text }}></span ></p>
+                <p className="text-slate-600 text-base leading-relaxed text-justify"><span dangerouslySetInnerHTML={{ __html: shcData.info.content_text }}></span ></p>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-8 pt-6 border-t border-slate-50">
                   <div className="flex flex-col gap-2">
                     <h4 className="font-bold text-dark font-poppins text-sm uppercase tracking-wide">Objectives</h4>

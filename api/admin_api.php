@@ -43,7 +43,7 @@ function recordLoginAttempt($pdo, $login_id, $ip, $ua, $status) {
 // Utility function to check lockout status
 function isLockedOut($pdo, $login_id, $ip, &$reason = '') {
     $threshold_minutes = 15;
-    $max_attempts = 5;
+    $max_attempts = 3;
 
     try {
         // 1. Check Login ID / Account lockout

@@ -155,8 +155,9 @@ function HeroSlideshowManager({ activeTab, onToast }) {
   const [uploading, setUploading] = useState(false);
   const [showModal, setShowModal] = useState(false);
   const [editItem, setEditItem] = useState(null);
-  const [heroContent, setHeroContent] = useState({ title: '', subtitle: '', button_text: '', button_link: '', image_url: '' });
+  const [heroContent, setHeroContent] = useState({ title: '', subtitle: '', button_text: '', button_link: '', image_url: '', mobile_media_url: '', media_type: 'image' });
   const [saving, setSaving] = useState(false);
+  const [mediaUploading, setMediaUploading] = useState(false);
 
   const fetchSlides = useCallback(() => {
     setLoading(true);
@@ -179,7 +180,9 @@ function HeroSlideshowManager({ activeTab, onToast }) {
           subtitle: targetSlide.subtitle || '',
           button_text: targetSlide.button_text || '',
           button_link: targetSlide.button_link || '',
-          image_url: targetSlide.image_url || ''
+          image_url: targetSlide.image_url || '',
+          mobile_media_url: targetSlide.mobile_media_url || '',
+          media_type: targetSlide.media_type || 'image'
         });
         setShowModal(true);
       }
@@ -244,11 +247,13 @@ function HeroSlideshowManager({ activeTab, onToast }) {
         subtitle: slide.subtitle || '',
         button_text: slide.button_text || '',
         button_link: slide.button_link || '',
-        image_url: slide.image_url || ''
+        image_url: slide.image_url || '',
+        mobile_media_url: slide.mobile_media_url || '',
+        media_type: slide.media_type || 'image'
       });
     } else {
       setEditItem(null);
-      setHeroContent({ title: '', subtitle: '', button_text: '', button_link: '', image_url: '' });
+      setHeroContent({ title: '', subtitle: '', button_text: '', button_link: '', image_url: '', mobile_media_url: '', media_type: 'image' });
     }
     setShowModal(true);
   };
@@ -319,8 +324,19 @@ function HeroSlideshowManager({ activeTab, onToast }) {
                 <GripVertical className="w-4 h-4 text-slate-300 shrink-0" />
 
                 {/* Thumbnail */}
-                <div className="w-20 h-14 rounded-xl overflow-hidden border border-slate-100 shrink-0">
-                  <img src={slide.image_url} alt={`Slide ${idx + 1}`} className="w-full h-full object-cover" onError={e => e.target.src = ''} />
+                <div className="w-20 h-14 rounded-xl overflow-hidden border border-slate-100 shrink-0 bg-slate-800 flex items-center justify-center relative">
+                  {slide.media_type === 'video' ? (
+                    <>
+                      <video src={slide.image_url} className="w-full h-full object-cover opacity-60" />
+                      <div className="absolute inset-0 flex items-center justify-center">
+                        <div className="w-6 h-6 rounded-full bg-white/30 backdrop-blur-sm flex items-center justify-center">
+                          <div className="w-0 h-0 border-t-[4px] border-t-transparent border-l-[6px] border-l-white border-b-[4px] border-b-transparent ml-0.5"></div>
+                        </div>
+                      </div>
+                    </>
+                  ) : (
+                    <img src={slide.image_url} alt={`Slide ${idx + 1}`} className="w-full h-full object-cover" onError={e => e.target.src = ''} />
+                  )}
                 </div>
 
                 {/* Info */}
@@ -372,9 +388,48 @@ function HeroSlideshowManager({ activeTab, onToast }) {
             </div>
             
             <form onSubmit={handleSaveSlide} className="space-y-4">
-              <Field label="Background Image">
-                <ImageUploadField value={heroContent.image_url} onChange={url => setHeroContent(p => ({ ...p, image_url: url }))} previewHeight="h-24" />
+              <Field label="Media Type">
+                <select className={inputCls} value={heroContent.media_type} onChange={e => setHeroContent(p => ({ ...p, media_type: e.target.value }))}>
+                  <option value="image">Image Slider</option>
+                  <option value="video">Video Slider</option>
+                </select>
               </Field>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <Field label={`PC / Landscape Media (${heroContent.media_type})`}>
+                  {heroContent.media_type === 'image' ? (
+                    <ImageUploadField value={heroContent.image_url} onChange={url => setHeroContent(p => ({ ...p, image_url: url }))} previewHeight="h-24" />
+                  ) : (
+                    <div className="space-y-2">
+                       {heroContent.image_url && <video src={heroContent.image_url} className="w-full h-24 object-cover rounded-xl" autoPlay muted loop />}
+                       <input type="file" accept="video/mp4,video/webm" onChange={async e => {
+                         const file = e.target.files[0]; if (!file) return;
+                         setMediaUploading(true);
+                         try { const url = await uploadImage(file); setHeroContent(p => ({ ...p, image_url: url })); }
+                         catch { onToast('Video upload failed', 'error'); }
+                         finally { setMediaUploading(false); }
+                       }} className="text-xs" />
+                       <FloatingRichText value={heroContent.image_url} onChange={e => setHeroContent(p => ({...p, image_url: e.target.value}))} placeholder="or paste video URL" className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-[11px]" />
+                    </div>
+                  )}
+                </Field>
+                <Field label={`Mobile Portrait Media (Optional)`}>
+                  {heroContent.media_type === 'image' ? (
+                    <ImageUploadField value={heroContent.mobile_media_url} onChange={url => setHeroContent(p => ({ ...p, mobile_media_url: url }))} previewHeight="h-24" />
+                  ) : (
+                    <div className="space-y-2">
+                       {heroContent.mobile_media_url && <video src={heroContent.mobile_media_url} className="w-full h-24 object-cover rounded-xl" autoPlay muted loop />}
+                       <input type="file" accept="video/mp4,video/webm" onChange={async e => {
+                         const file = e.target.files[0]; if (!file) return;
+                         setMediaUploading(true);
+                         try { const url = await uploadImage(file); setHeroContent(p => ({ ...p, mobile_media_url: url })); }
+                         catch { onToast('Video upload failed', 'error'); }
+                         finally { setMediaUploading(false); }
+                       }} className="text-xs" />
+                       <FloatingRichText value={heroContent.mobile_media_url} onChange={e => setHeroContent(p => ({...p, mobile_media_url: e.target.value}))} placeholder="or paste video URL" className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-[11px]" />
+                    </div>
+                  )}
+                </Field>
+              </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <Field label="Main Title">
                   <input className={inputCls} value={heroContent.title} onChange={e => setHeroContent(p => ({ ...p, title: e.target.value }))} placeholder="Empowering Healthcare Pioneers in Pharmacy" />
@@ -394,7 +449,7 @@ function HeroSlideshowManager({ activeTab, onToast }) {
                 <button type="button" onClick={() => setShowModal(false)} className="px-5 py-2.5 text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl transition-colors">
                   Cancel
                 </button>
-                <SaveBtn loading={saving} label={editItem ? 'Update Slide' : 'Save Slide'} />
+                <SaveBtn loading={saving || mediaUploading} label={editItem ? 'Update Slide' : 'Save Slide'} />
               </div>
             </form>
           </div>

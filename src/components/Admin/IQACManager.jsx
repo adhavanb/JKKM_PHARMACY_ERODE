@@ -31,6 +31,7 @@ export default function IQACManager({ activeSubTab = 'quality-iqac-composition',
   // Normalize active tab
   const getInitialTab = () => {
     if (activeSubTab === 'quality-iqac-mom') return 'mom';
+    if (activeSubTab === 'quality-iqac-mou') return 'mou';
     if (activeSubTab === 'quality-iqac-naac') return 'naac';
     if (activeSubTab === 'quality-iqac-rti') return 'rti';
     if (activeSubTab === 'quality-iqac-nirf') return 'nirf';
@@ -58,6 +59,7 @@ export default function IQACManager({ activeSubTab = 'quality-iqac-composition',
   const [functions, setFunctions] = useState([]);
   const [members, setMembers] = useState([]);
   const [momList, setMomList] = useState([]);
+  const [mouList, setMouList] = useState([]);
   const [naacList, setNaacList] = useState([]);
   const [rtiData, setRtiData] = useState({
     heading: 'Right to Information (RTI) Declaration',
@@ -69,7 +71,7 @@ export default function IQACManager({ activeSubTab = 'quality-iqac-composition',
   const [nirfList, setNirfList] = useState([]);
 
   // Modal / Form States
-  const [activeModal, setActiveModal] = useState(null); // { type: 'function'|'member'|'mom'|'naac'|'rti_doc'|'nirf', mode: 'add'|'edit', item: {} }
+  const [activeModal, setActiveModal] = useState(null); // { type: 'function'|'member'|'mom'|'mou'|'naac'|'rti_doc'|'nirf', mode: 'add'|'edit', item: {} }
   const [uploadingPdf, setUploadingPdf] = useState(false);
   const [saveStatus, setSaveStatus] = useState({ success: false, message: '' });
 
@@ -91,6 +93,7 @@ export default function IQACManager({ activeSubTab = 'quality-iqac-composition',
           if (d.functions) setFunctions(d.functions);
           if (d.members) setMembers(d.members);
           if (d.mom) setMomList(d.mom);
+          if (d.mou) setMouList(d.mou);
           if (d.naac) setNaacList(d.naac);
           if (d.rti) setRtiData(d.rti);
           if (d.nirf) setNirfList(d.nirf);
@@ -106,7 +109,8 @@ export default function IQACManager({ activeSubTab = 'quality-iqac-composition',
 
   useEffect(() => {
     fetchData();
-  }, [fetchData]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const triggerToast = (msg, type = 'success') => {
     setSaveStatus({ success: type === 'success', message: msg });
@@ -281,6 +285,18 @@ export default function IQACManager({ activeSubTab = 'quality-iqac-composition',
         >
           <FileText className="w-3.5 h-3.5" />
           <span>2. Minutes of Meetings (MOM)</span>
+        </button>
+
+        <button
+          onClick={() => setCurrentTab('mou')}
+          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all ${
+            currentTab === 'mou'
+              ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/20'
+              : 'text-slate-600 hover:bg-slate-100'
+          }`}
+        >
+          <FileText className="w-3.5 h-3.5" />
+          <span>2b. MoU Meeting</span>
         </button>
 
         <button
@@ -773,6 +789,122 @@ export default function IQACManager({ activeSubTab = 'quality-iqac-composition',
                         onClick={() => {
                           if (window.confirm(`Delete ${m.title}?`)) {
                             handleItemAction('mom', 'delete', { id: m.id });
+                          }
+                        }}
+                        className="px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-600 rounded-lg text-xs font-bold transition-all flex items-center gap-1"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" /> Delete
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* ============================================================ */}
+      {/* 2b. MOU MEETING */}
+      {/* ============================================================ */}
+      {currentTab === 'mou' && (
+        <div className="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-6 sm:p-8 space-y-6">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-4">
+            <div>
+              <div className="flex items-center gap-2 text-xs font-bold text-indigo-600 mb-1">
+                <FileText className="w-4 h-4" />
+                <span>Section 2b</span>
+              </div>
+              <h2 className="text-lg font-black text-slate-900 font-poppins">
+                MoU Meeting Management
+              </h2>
+              <p className="text-xs text-slate-500 mt-1">
+                Manage downloadable MoU meeting resolution documents and signed agreements.
+              </p>
+            </div>
+            <button
+              onClick={() =>
+                setActiveModal({
+                  type: 'mou',
+                  mode: 'add',
+                  item: { title: '', description: 'MoU Meeting Resolution Document', file_path: '' }
+                })
+              }
+              className="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold shadow-md shadow-indigo-600/20 transition-all flex items-center gap-2 self-start sm:self-auto"
+            >
+              <Plus className="w-4 h-4" /> Add MoU Meeting
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {mouList.length === 0 ? (
+              <div className="col-span-2 text-center py-12 border border-dashed border-slate-200 rounded-2xl text-slate-400 text-xs font-medium">
+                No MoU meeting records found. Click "Add MoU Meeting" to create one.
+              </div>
+            ) : (
+              mouList.map((m, idx) => (
+                <div
+                  key={m.id}
+                  className="p-5 rounded-2xl border border-slate-200/80 bg-slate-50/50 hover:bg-white hover:shadow-md transition-all flex flex-col justify-between gap-4"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="space-y-1">
+                      <span className="text-[10px] font-extrabold uppercase tracking-widest text-indigo-600 bg-indigo-50 px-2.5 py-0.5 rounded-full">
+                        MoU Document #{idx + 1}
+                      </span>
+                      <h3 className="text-sm font-bold text-slate-900 font-poppins mt-1">
+                        {m.title}
+                      </h3>
+                      <p className="text-xs text-slate-500 line-clamp-1">
+                        {m.file_path}
+                      </p>
+                    </div>
+                    <a
+                      href={m.file_path}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="p-2.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 rounded-xl text-xs font-bold transition-all shrink-0"
+                      title="Download / View PDF"
+                    >
+                      <Download className="w-4 h-4" />
+                    </a>
+                  </div>
+                  <div className="flex items-center justify-between pt-3 border-t border-slate-200/60 text-xs">
+                    <div className="flex items-center gap-1">
+                      <button
+                        onClick={() => handleReorder('mou', mouList, idx, -1)}
+                        disabled={idx === 0}
+                        title="Move Up"
+                        className="p-1 text-slate-400 hover:text-slate-700 disabled:opacity-30"
+                      >
+                        <ArrowUp className="w-4 h-4" />
+                      </button>
+                      <button
+                        onClick={() => handleReorder('mou', mouList, idx, 1)}
+                        disabled={idx === mouList.length - 1}
+                        title="Move Down"
+                        className="p-1 text-slate-400 hover:text-slate-700 disabled:opacity-30"
+                      >
+                        <ArrowDown className="w-4 h-4" />
+                      </button>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <button
+                        onClick={() =>
+                          setActiveModal({
+                            type: 'mou',
+                            mode: 'edit',
+                            item: { ...m }
+                          })
+                        }
+                        className="px-3 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 rounded-lg text-xs font-bold transition-all flex items-center gap-1"
+                      >
+                        <Edit3 className="w-3.5 h-3.5" /> Edit
+                      </button>
+                      <button
+                        onClick={() => {
+                          if (window.confirm(`Delete ${m.title}?`)) {
+                            handleItemAction('mou', 'delete', { id: m.id });
                           }
                         }}
                         className="px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-600 rounded-lg text-xs font-bold transition-all flex items-center gap-1"
@@ -1303,6 +1435,7 @@ export default function IQACManager({ activeSubTab = 'quality-iqac-composition',
                 {activeModal.type === 'function' && 'Key Function'}
                 {activeModal.type === 'member' && 'Committee Member'}
                 {activeModal.type === 'mom' && 'Minutes of Meeting (MOM)'}
+                {activeModal.type === 'mou' && 'MoU Meeting Document'}
                 {activeModal.type === 'naac' && 'NAAC Certification'}
                 {activeModal.type === 'rti_doc' && 'RTI Document'}
                 {activeModal.type === 'nirf' && 'NIRF Report'}
@@ -1409,7 +1542,7 @@ export default function IQACManager({ activeSubTab = 'quality-iqac-composition',
               )}
 
               {/* --- MOM / NAAC / RTI / NIRF Form --- */}
-              {['mom', 'naac', 'rti_doc', 'nirf'].includes(activeModal.type) && (
+              {['mom', 'mou', 'naac', 'rti_doc', 'nirf'].includes(activeModal.type) && (
                 <>
                   <div>
                     <label className="block font-bold text-slate-700 mb-1">
@@ -1427,6 +1560,8 @@ export default function IQACManager({ activeSubTab = 'quality-iqac-composition',
                       placeholder={
                         activeModal.type === 'mom'
                           ? 'e.g. IQAC MOM 2023-24'
+                          : activeModal.type === 'mou'
+                          ? 'e.g. MoU Meeting – Industry Partner 2024'
                           : activeModal.type === 'naac'
                           ? 'e.g. Self Study Report (SSR)'
                           : activeModal.type === 'nirf'
@@ -1459,6 +1594,8 @@ export default function IQACManager({ activeSubTab = 'quality-iqac-composition',
                           ? '2027'
                           : activeModal.type === 'naac'
                           ? 'NAAC A+ accredited'
+                          : activeModal.type === 'mou'
+                          ? 'MoU Meeting Resolution Document'
                           : 'Quality Resolution Minute'
                       }
                     />

@@ -3,6 +3,8 @@ import { motion } from 'framer-motion';
 import { FaBookOpen, FaLaptop, FaSearch, FaDatabase, FaServer, FaWifi, FaDesktop, FaChevronDown, FaChevronUp } from 'react-icons/fa';
 import { librarySubjects } from '../data/libraryData';
 
+import { LibrarySkeleton } from '../components/UI/PageSkeleton';
+
 export default function Library() {
   const [showSubjects, setShowSubjects] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
@@ -63,7 +65,7 @@ export default function Library() {
   ];
 
   if (loading) {
-    return <div className="min-h-screen flex items-center justify-center">Loading Library Data...</div>;
+    return <LibrarySkeleton />;
   }
 
   return (
@@ -219,15 +221,14 @@ export default function Library() {
               <p className="text-base text-white/80 mb-6">
                 {dbData?.delnetAccess || "Members have full access to the Developing Library Network (DELNET), opening up thousands of e-journals, e-books, and global research papers."}
               </p>
-              {dbData?.delnetLink ? (
-                <a href={dbData.delnetLink} target="_blank" rel="noopener noreferrer" className="bg-white text-primary px-6 py-3 rounded-xl font-bold text-sm hover:shadow-lg transition-all inline-block">
-                  Access E-Library Portal
-                </a>
-              ) : (
-                <button className="bg-white text-primary px-6 py-3 rounded-xl font-bold text-sm hover:shadow-lg transition-all">
-                  Access E-Library Portal
-                </button>
-              )}
+              <a
+                href={dbData?.delnetLink || 'https://delnet.in/'}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="bg-white text-primary px-6 py-3 rounded-xl font-bold text-sm hover:shadow-lg transition-all inline-block"
+              >
+                Access DELNET E-Library Portal
+              </a>
             </div>
           </motion.div>
         </div>

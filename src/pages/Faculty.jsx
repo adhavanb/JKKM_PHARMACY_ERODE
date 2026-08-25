@@ -1,6 +1,9 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { FaUserGraduate, FaFlask, FaRegEnvelope, FaRegAddressBook } from 'react-icons/fa';
+import Skeleton from '../components/UI/Skeleton';
+import SmartImage from '../components/UI/SmartImage';
+import { getCache, setCache } from '../utils/apiCache';
 
 const departments = ['All', 'Administration', 'Pharmaceutics', 'Pharmaceutical Chemistry', 'Pharmacognosy', 'Pharmacy Practice', 'Pharmacology'];
 
@@ -8,27 +11,43 @@ export default function Faculty() {
   const [selectedDept, setSelectedDept] = useState('All');
   const [selectedFaculty, setSelectedFaculty] = useState(null);
   const [facultyData, setFacultyData] = useState([]);
+  const [loading, setLoading] = useState(true);
 
   React.useEffect(() => {
-    fetch('/api/faculty.php?type=teaching')
-      .then(res => res.json())
-      .then(data => {
-        if (data.status === 'success') {
-          // Normalize API fields to component expectations if needed
-          const fetchedFaculty = data.data.map(fac => ({
-            id: fac.id,
-            name: fac.name,
-            role: fac.designation,
-            dept: fac.department,
-            email: 'admin@jkkm.net', 
-            image_url: fac.image_url,
-            qualification: fac.qualification,
-            bio: fac.experience
-          }));
-          setFacultyData(fetchedFaculty);
-        }
-      })
-      .catch(err => console.error("Failed to fetch faculty:", err));
+    const controller = new AbortController();
+    let alive = true;
+    const url = '/api/faculty.php?type=teaching';
+    const cached = getCache(url);
+
+    const process = (data) => {
+      if (!alive) return;
+      if (data.status === 'success') {
+        const fetchedFaculty = data.data.map(fac => ({
+          id: fac.id,
+          name: fac.name,
+          role: fac.designation,
+          dept: fac.department,
+          email: 'admin@jkkm.net',
+          image_url: fac.image_url,
+          qualification: fac.qualification,
+          bio: fac.experience
+        }));
+        setFacultyData(fetchedFaculty);
+      }
+      setLoading(false);
+    };
+
+    if (cached) { process(cached); }
+    else {
+      fetch(url, { signal: controller.signal })
+        .then(res => res.json())
+        .then(data => { setCache(url, data); process(data); })
+        .catch(err => {
+          if (err.name === 'AbortError') return;
+          if (alive) setLoading(false);
+        });
+    }
+    return () => { alive = false; controller.abort(); };
   }, []);
 
   const filteredFaculty = selectedDept === 'All'
@@ -76,6 +95,9 @@ export default function Faculty() {
       </div>
 
       {/* Grid List */}
+      {loading ? (
+        <Skeleton type="faculty-card" count={8} />
+      ) : (
       <motion.div
         layout
         className="max-w-7xl mx-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8"
@@ -95,7 +117,7 @@ export default function Faculty() {
               <div className="w-32 h-32 rounded-full bg-gradient-to-tr from-primary to-accent p-[3px] shadow-md group-hover:scale-105 transition-transform shrink-0">
                 <div className="w-full h-full rounded-full bg-white flex items-center justify-center font-bold text-3xl text-primary font-poppins overflow-hidden">
                   {fac.image_url ? (
-                    <img src={fac.image_url} alt={fac.name} className="w-full h-full object-cover object-top" />
+                    <SmartImage src={fac.image_url} alt={fac.name} aspectRatio="1/1" containerClassName="w-full h-full rounded-full" className="object-top" />
                   ) : (
                     getInitials(fac.name)
                   )}
@@ -110,6 +132,7 @@ export default function Faculty() {
           ))}
         </AnimatePresence>
       </motion.div>
+      )}
 
       {/* Details Popup Modal */}
       <AnimatePresence>
@@ -134,7 +157,7 @@ export default function Faculty() {
               <div className="flex flex-col sm:flex-row items-center gap-8 pb-8 border-b border-slate-100 text-center sm:text-left">
                 <div className="w-48 h-48 sm:w-56 sm:h-56 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold text-5xl overflow-hidden shrink-0 shadow-lg border-4 border-white relative group">
                   {selectedFaculty.image_url ? (
-                    <img src={selectedFaculty.image_url} alt={selectedFaculty.name} className="w-full h-full object-cover object-top hover:scale-110 transition-transform duration-500" />
+                    <SmartImage src={selectedFaculty.image_url} alt={selectedFaculty.name} aspectRatio="1/1" containerClassName="w-full h-full rounded-full" className="object-top hover:scale-110 transition-transform duration-500" />
                   ) : (
                     getInitials(selectedFaculty.name)
                   )}

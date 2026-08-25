@@ -73,7 +73,10 @@ export default function ContactManager({ activeSubTab = 'contact-header', onToas
       .catch(() => { setLoading(false); onToast('Failed to connect to backend', 'error'); });
   }, [onToast]);
 
-  useEffect(() => { fetchData(); }, [fetchData]);
+  useEffect(() => {
+    fetchData();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const triggerToast = (msg, type = 'success') => {
     setSaveStatus({ success: type === 'success', message: msg });

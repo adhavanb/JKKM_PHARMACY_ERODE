@@ -2,6 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { useLocation, Navigate, Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Loader2, Plus, Minus, ArrowRight } from 'lucide-react';
+import SmartImage from '../components/UI/SmartImage';
+import { DynamicPageSkeleton } from '../components/UI/PageSkeleton';
 
 // FAQ Item Component with Animation
 const FAQItem = ({ faq, index }) => {
@@ -60,7 +62,7 @@ export default function DynamicPage() {
           }
           setPage(pageData);
           setError(false);
-          document.title = `${pageData.title} | JKKM Pharmacy`;
+          document.title = `${(pageData.title || '').replace(/<[^>]*>?/gm, '')} | JKKM Pharmacy`;
         } else {
           setError(true);
         }
@@ -74,11 +76,7 @@ export default function DynamicPage() {
   }, [slug]);
 
   if (loading) {
-    return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center">
-        <Loader2 className="w-12 h-12 animate-spin text-primary" />
-      </div>
-    );
+    return <DynamicPageSkeleton />;
   }
 
   if (error || !page) {
@@ -145,10 +143,12 @@ export default function DynamicPage() {
                     className="rounded-3xl overflow-hidden shadow-2xl shadow-slate-300/50 border-4 border-white bg-slate-50"
                   >
                     {block.data.url && (
-                      <img 
+                      <SmartImage 
                         src={block.data.url} 
                         alt={block.data.alt || 'Page Image'} 
-                        className="w-full h-auto object-cover hover:scale-105 transition-transform duration-700"
+                        aspectRatio="16/9"
+                        containerClassName="w-full h-full"
+                        className="hover:scale-105 transition-transform duration-700"
                       />
                     )}
                   </motion.div>
@@ -172,10 +172,12 @@ export default function DynamicPage() {
                     >
                       <div className="relative">
                         <div className="absolute inset-0 bg-primary/20 blur-3xl rounded-full transform -skew-y-12"></div>
-                        <img 
-                          src={block.data.imageUrl || 'https://via.placeholder.com/600x400'} 
+                        <SmartImage 
+                          src={block.data.imageUrl} 
                           alt="Split content" 
-                          className="relative rounded-3xl shadow-2xl border-4 border-white object-cover w-full z-10"
+                          aspectRatio="3/2"
+                          containerClassName="relative rounded-3xl shadow-2xl border-4 border-white z-10 w-full"
+                          className="hover:scale-105 transition-transform duration-500"
                         />
                       </div>
                     </motion.div>

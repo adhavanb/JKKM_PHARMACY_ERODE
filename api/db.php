@@ -5,17 +5,26 @@
 
 // Only send CORS headers and configure session security if headers are not already sent
 if (!headers_sent()) {
-    header("Access-Control-Allow-Origin: *");
+    // Strict CORS - Allow only specific trusted origins dynamically
+    $allowedOrigins = ['http://localhost:3000', 'http://127.0.0.1:3000', 'https://jkkmihscp.org', 'https://www.jkkmihscp.org'];
+    $origin = $_SERVER['HTTP_ORIGIN'] ?? '';
+    if (in_array($origin, $allowedOrigins)) {
+        header("Access-Control-Allow-Origin: $origin");
+    } else {
+        header("Access-Control-Allow-Origin: https://jkkmihscp.org");
+    }
     header("Access-Control-Allow-Credentials: true");
     header("Access-Control-Allow-Methods: GET, POST, PUT, DELETE, OPTIONS");
-    header("Access-Control-Allow-Headers: Content-Type, Authorization, X-Requested-With");
+    header("Access-Control-Allow-Headers: Content-Type, Authorization, X-Requested-With, X-CSRF-Token");
 
     // Production Security Headers
     header("X-Content-Type-Options: nosniff");
     header("X-Frame-Options: SAMEORIGIN");
-    header("X-XSS-Protection: 1; mode=block");
+    header("Strict-Transport-Security: max-age=31536000; includeSubDomains; preload"); // HSTS
     header("Referrer-Policy: strict-origin-when-cross-origin");
-    header("Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self'; frame-ancestors 'self'");
+    header("Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src 'self'; frame-src *; child-src *; frame-ancestors 'self'");
+
+
 
     // Secure Session Cookie Settings
     @ini_set('session.cookie_httponly', 1);
@@ -24,6 +33,15 @@ if (!headers_sent()) {
     @ini_set('session.cookie_secure', $isSecure ? 1 : 0);
     @ini_set('session.cookie_samesite', 'Lax');
 }
+
+// Global Exception Handler to prevent stack trace leaks
+set_exception_handler(function($e) {
+    error_log($e->getMessage()); // Log internally
+    http_response_code(500);
+    header('Content-Type: application/json');
+    echo json_encode(['status' => 'error', 'message' => 'Internal Server Error']);
+    exit();
+});
 
 if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
     http_response_code(200);
@@ -55,6 +73,18 @@ if ($isWriteRequest && !$isExempt) {
         echo json_encode(['status' => 'error', 'message' => 'Unauthorized: Admin session required']);
         exit();
     }
+
+    // Session Idle Timeout Enforced (30 minutes)
+    $timeout_duration = 1800;
+    if (isset($_SESSION['last_activity']) && (time() - $_SESSION['last_activity']) > $timeout_duration) {
+        session_unset();
+        session_destroy();
+        http_response_code(401);
+        header('Content-Type: application/json');
+        echo json_encode(['status' => 'error', 'message' => 'Session expired due to inactivity. Please login again.']);
+        exit();
+    }
+    $_SESSION['last_activity'] = time(); // update last activity time stamp
 
     // 2. Verify CSRF Token
     $clientToken = '';

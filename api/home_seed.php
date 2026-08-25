@@ -131,7 +131,7 @@ upsertSection($pdo, 'home', 'home-core-strengths', [
 upsertSection($pdo, 'home', 'home-stats', [
     'title'        => 'College Highlights',
     'subtitle'     => 'At a Glance',
-    'content_text' => "2015|Established Year\n250+|Acres of Campus\n100%|Placement Rate\n15+|Research Projects"
+    'content_text' => "2015|B.Pharm & D.Pharm\n2020|Pharm.D\n2021|M.Pharm\n2,500+|Outgoing Students"
 ]);
 
 // ── 4. ABOUT US BLOCK ────────────────────────────────────────────────────────

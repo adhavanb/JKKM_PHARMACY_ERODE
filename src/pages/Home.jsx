@@ -3,6 +3,9 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { FaGraduationCap, FaFlask, FaBookReader, FaAward, FaHome, FaGlobe, FaBook, FaArrowRight, FaRegCalendarAlt, FaRegClock, FaMapMarkerAlt, FaTimes, FaRegBell } from 'react-icons/fa';
 import { Link } from 'react-router-dom';
 import { useTheme } from '../contexts/ThemeContext';
+import Skeleton from '../components/UI/Skeleton';
+import SmartImage from '../components/UI/SmartImage';
+import { getCache, setCache } from '../utils/apiCache';
 
 // ─── Static Fallback Data ──────────────────────────────────────────────────────
 const DEFAULT_HERO_SLIDES = [
@@ -14,10 +17,10 @@ const DEFAULT_HERO_SLIDES = [
 ];
 
 const DEFAULT_STATS = [
-  { value: '2015', label: 'Established Year' },
-  { value: '250+', label: 'Acres of Campus' },
-  { value: '100%', label: 'Placement Rate' },
-  { value: '15+', label: 'Research Projects' },
+  { value: '2015', label: 'B.Pharm & D.Pharm' },
+  { value: '2020', label: 'Pharm.D' },
+  { value: '2021', label: 'M.Pharm' },
+  { value: '2,500+', label: 'Outgoing Students' },
 ];
 
 const DEFAULT_FEATURES = [
@@ -135,11 +138,12 @@ export default function Home() {
   const { theme } = useTheme();
   const isVideoBg = theme?.bgType === 'video' && theme?.bgValue && theme?.bgValue !== '__video__';
   const [currentSlide, setCurrentSlide] = useState(0);
+  const [slideDirection, setSlideDirection] = useState('next');
   const scrollRef = useRef(null);
 
-  // ── DB-driven section data with defaults ──
+  // ── DB-driven section data — all start as null to prevent flash ──
   const [heroData, setHeroData] = useState(null);
-  const [heroSlides, setHeroSlides] = useState(DEFAULT_HERO_SLIDES);
+  const [heroSlides, setHeroSlides] = useState(null); // null = loading
   const [coreData, setCoreData] = useState(null);
   const [statsData, setStatsData] = useState(null);
   const [aboutData, setAboutData] = useState(null);
@@ -147,15 +151,34 @@ export default function Home() {
   const [programsData, setProgramsData] = useState(null);
   const [eventsData, setEventsData] = useState(null);
   const [newsData, setNewsData] = useState(null);
-  const [showPopup, setShowPopup] = useState(false);
-  const [currentPopupSlide, setCurrentPopupSlide] = useState(0);
-  const [pageItems, setPageItems] = useState([]);
+  const [pageItems, setPageItems] = useState(null); // null = loading
+  const [settingsData, setSettingsData] = useState(null);
 
-  // Fetch all home sections from DB
+  // ── Parallel fetch all home data with AbortController ──
   useEffect(() => {
-    fetch('/api/content.php?page_key=home')
-      .then(res => res.json())
-      .then(resData => {
+    const controller = new AbortController();
+    const signal = controller.signal;
+    let alive = true;
+
+    const fetchJson = (url) => {
+      const cached = getCache(url);
+      if (cached !== null) return Promise.resolve(cached);
+      return fetch(url, { signal })
+        .then(r => r.json())
+        .then(json => { setCache(url, json); return json; });
+    };
+
+    Promise.allSettled([
+      fetchJson('/api/content.php?page_key=home'),
+      fetchJson('/api/page_items.php?page_key=home&public=true'),
+      fetchJson('/api/hero_slides.php'),
+      fetchJson('/api/settings.php'),
+    ]).then(([contentRes, itemsRes, slidesRes, settingsRes]) => {
+      if (!alive) return;
+
+      // 1. Content sections
+      if (contentRes.status === 'fulfilled') {
+        const resData = contentRes.value;
         if (resData.status === 'success' && Array.isArray(resData.data)) {
           const sections = {};
           resData.data.forEach(row => { sections[row.section_key] = row; });
@@ -168,82 +191,88 @@ export default function Home() {
           if (sections['home-events']) setEventsData(sections['home-events']);
           if (sections['home-news']) setNewsData(sections['home-news']);
         }
-      })
-      .catch(() => {});
+      }
 
-    // Fetch repeatable items
-    fetch('/api/page_items.php?page_key=home&public=true')
-      .then(res => res.json())
-      .then(resData => {
+      // 2. Page items
+      if (itemsRes.status === 'fulfilled') {
+        const resData = itemsRes.value;
         if (resData.status === 'success' && Array.isArray(resData.data)) {
           setPageItems(resData.data);
-          
-          // Check for popup slides — only show if admin has enabled popup
-          const pSlides = resData.data.filter(item => item.section_key === 'home-popup-slides');
-          if (pSlides.length > 0 && !sessionStorage.getItem('homePopupDismissed')) {
-            // Check if popup is enabled in settings
-            fetch('/api/content.php?page_key=home&section_key=home-popup')
-              .then(r => r.json())
-              .then(pd => {
-                const isEnabled = pd.status !== 'success' || !pd.data || pd.data.subtitle === 'true';
-                if (isEnabled) setShowPopup(true);
-              })
-              .catch(() => setShowPopup(true));
-          }
+        } else {
+          setPageItems([]);
         }
-      })
-      .catch(() => {});
+      } else {
+        setPageItems([]);
+      }
 
-    // Fetch hero slides from dedicated table
-    fetch('/api/hero_slides.php')
-      .then(res => res.json())
-      .then(d => {
+      // 3. Hero slides
+      if (slidesRes.status === 'fulfilled') {
+        const d = slidesRes.value;
         if (d.status === 'success' && Array.isArray(d.data) && d.data.length > 0) {
           const activeSlides = d.data.filter(s => s.is_active == 1);
-          if (activeSlides.length > 0) setHeroSlides(activeSlides);
+          setHeroSlides(activeSlides.length > 0 ? activeSlides : DEFAULT_HERO_SLIDES);
+        } else {
+          setHeroSlides(DEFAULT_HERO_SLIDES);
         }
-      })
-      .catch(() => {});
+      } else {
+        setHeroSlides(DEFAULT_HERO_SLIDES);
+      }
+
+      // 4. Global Settings
+      if (settingsRes.status === 'fulfilled') {
+        const d = settingsRes.value;
+        if (d.status === 'success' && d.data) {
+          setSettingsData(d.data);
+        }
+      }
+    });
+
+    return () => { alive = false; controller.abort(); };
   }, []);
 
   // ── Resolve section values (DB data or fallback defaults) ──
+  // pageItems null = still loading; [] = loaded but empty
+  const isPageItemsLoading = pageItems === null;
+  const isHeroLoading = heroSlides === null;
 
-  // Determine current slide text
-  const currentSlideObj = heroSlides[currentSlide] || {};
+  // Determine current slide text (safe against null)
+  const currentSlideObj = heroSlides ? (heroSlides[currentSlide] || {}) : {};
   const heroTitle = currentSlideObj.title || heroData?.title || '';
   const heroSubtitle = currentSlideObj.subtitle || heroData?.subtitle || '';
   const heroButtonText = currentSlideObj.button_text || heroData?.button_text || '';
   const heroButtonLink = currentSlideObj.button_link || heroData?.button_link || '';
   const heroBodyText = currentSlideObj.caption || heroData?.content_text || '';
 
-  const getSectionItems = (sectionKey) => pageItems.filter(item => item.section_key === sectionKey);
+  const getSectionItems = (sectionKey) => (pageItems || []).filter(item => item.section_key === sectionKey);
 
   // CORE STRENGTHS
   const coreLabel = coreData?.subtitle || 'Our Core Strengths';
   const coreHeading = coreData?.title || 'Commitment to Excellence';
   
   const coreItems = getSectionItems('home-core-strengths');
-  const featureCards = coreItems.length > 0
-    ? coreItems.map((item, idx) => ({
-        ...DEFAULT_FEATURES[idx % DEFAULT_FEATURES.length],
-        icon: item.subtitle || DEFAULT_FEATURES[idx % DEFAULT_FEATURES.length].icon,
-        title: item.title,
-        desc: item.description
-      }))
-    : DEFAULT_FEATURES;
+  const featureCards = !isPageItemsLoading
+    ? (coreItems.length > 0
+        ? coreItems.map((item, idx) => ({
+            ...DEFAULT_FEATURES[idx % DEFAULT_FEATURES.length],
+            icon: item.subtitle || DEFAULT_FEATURES[idx % DEFAULT_FEATURES.length].icon,
+            title: item.title,
+            desc: item.description
+          }))
+        : DEFAULT_FEATURES)
+    : null; // null = still loading
 
-  // STATS
-  let stats = DEFAULT_STATS;
-  if (statsData?.content_text) {
-    const lines = statsData.content_text.split('\n').filter(l => l.trim());
-    if (lines.length > 0) {
-      stats = lines.map(line => {
-        const parts = line.split('|');
-        return {
-          value: parts[0] || '',
-          label: parts[1] || ''
-        };
-      });
+  // STATS — null while loading, DEFAULT_STATS after fetch if no DB data
+  let stats = null;
+  if (!isPageItemsLoading) {
+    stats = DEFAULT_STATS;
+    if (statsData?.content_text) {
+      const lines = statsData.content_text.split('\n').filter(l => l.trim());
+      if (lines.length > 0) {
+        stats = lines.map(line => {
+          const parts = line.split('|');
+          return { value: parts[0] || '', label: parts[1] || '' };
+        });
+      }
     }
   }
 
@@ -283,59 +312,64 @@ export default function Home() {
     if (mLines.length) missionItems = mLines.map(l => l.replace(/^M:\s*/, ''));
   }
 
-  // PROGRAMS
+  // PROGRAMS — null while loading
   const programsLabel = programsData?.subtitle || 'Academic Excellence';
   const programsHeading = programsData?.title || 'Programs Offered';
   const programsDesc = programsData?.content_text
     ? parseLines(programsData.content_text).find(l => !l.includes('|'))
     : 'We offer recognized professional pharmaceutical courses designed to prepare students for core clinical, research, and retail pharmaceutical careers.';
   const programItems = getSectionItems('home-programs');
-  const courses = programItems.length > 0
-    ? programItems.map((item, idx) => ({
-        ...DEFAULT_COURSES[idx % DEFAULT_COURSES.length],
-        name: item.title,
-        duration: item.subtitle,
-        desc: item.description,
-        img: item.image_url || DEFAULT_COURSES[idx % DEFAULT_COURSES.length].img
-      }))
-    : DEFAULT_COURSES;
+  const courses = !isPageItemsLoading
+    ? (programItems.length > 0
+        ? programItems.map((item, idx) => ({
+            ...DEFAULT_COURSES[idx % DEFAULT_COURSES.length],
+            name: item.title,
+            duration: item.subtitle,
+            desc: item.description,
+            img: item.image_url || DEFAULT_COURSES[idx % DEFAULT_COURSES.length].img
+          }))
+        : DEFAULT_COURSES)
+    : null; // null = still loading
 
-  // EVENTS
+  // EVENTS — null while loading
   const eventsHeading = eventsData?.title || 'Campus Events';
   const eventItems = getSectionItems('home-events');
-  const campusEvents = eventItems.length > 0
-    ? eventItems.map(item => {
-        const parts = (item.button_text || '').split('|').map(s => s.trim());
-        return {
-          date: item.subtitle || '',
-          title: item.title || '',
-          day: parts[0] || '',
-          time: parts[1] || '',
-          location: parts[2] || '',
-          image_url: item.image_url || '',
-          link_url: item.link_url || ''
-        };
-      })
-    : DEFAULT_EVENTS;
+  const campusEvents = !isPageItemsLoading
+    ? (eventItems.length > 0
+        ? eventItems.map(item => {
+            const parts = (item.button_text || '').split('|').map(s => s.trim());
+            return {
+              date: item.subtitle || '',
+              title: item.title || '',
+              day: parts[0] || '',
+              time: parts[1] || '',
+              location: parts[2] || '',
+              image_url: item.image_url || '',
+              link_url: item.link_url || ''
+            };
+          })
+        : DEFAULT_EVENTS)
+    : null; // null = still loading
 
-  // NEWS
+  // NEWS — null while loading
   const newsLabel = newsData?.subtitle || 'Info Corner';
   const newsHeading = newsData?.title || 'News & Updates';
   const newsDesc = newsData?.button_text || 'Keep track of recent community campaigns, research announcements, seminars, and official newsletters.';
   
   const newsItems = getSectionItems('home-news');
-  let circulars = DEFAULT_CIRCULARS;
-  if (newsItems.length > 0) {
-      circulars = newsItems.map(item => ({
-          date: item.subtitle || '',
-          title: item.title || '',
-          desc: item.description || '',
-          isNew: item.button_text === 'NEW',
-          link_url: item.link_url || ''
-      }));
-  }
+  const circulars = !isPageItemsLoading
+    ? (newsItems.length > 0
+        ? newsItems.map(item => ({
+            date: item.subtitle || '',
+            title: item.title || '',
+            desc: item.description || '',
+            isNew: item.button_text === 'NEW',
+            link_url: item.link_url || ''
+          }))
+        : DEFAULT_CIRCULARS)
+    : null; // null = still loading
   
-  // Keep newsletters parsed from content_text if available, since they weren't explicitly migrated to page_items
+  // Newsletters
   let newsletters = DEFAULT_NEWSLETTERS;
   if (newsData?.content_text) {
     const parts = newsData.content_text.split(/\n---+\n/);
@@ -348,8 +382,9 @@ export default function Home() {
     }
   }
 
-  // ─── Auto scroll circulars ────────────────────────────────────────────────
+  // ─── Auto scroll circulars (only when data is ready) ──────────────────────
   useEffect(() => {
+    if (!circulars) return;
     const scrollContainer = scrollRef.current;
     let animationId;
     let scrollPos = 0;
@@ -369,164 +404,117 @@ export default function Home() {
     return () => cancelAnimationFrame(animationId);
   }, [circulars]);
 
-  // ─── Auto Hero Slider ─────────────────────────────────────────────────────
+  // ─── Auto Hero Slider (only when slides are loaded) ───────────────────────
   useEffect(() => {
-    const timer = setInterval(() => {
+    if (!heroSlides || heroSlides.length === 0) return;
+    const current = heroSlides[currentSlide] || {};
+    if (current.media_type === 'video') return; // Videos use onEnded instead of timeout
+
+    const timer = setTimeout(() => {
+      setSlideDirection('next');
       setCurrentSlide(prev => (prev + 1) % heroSlides.length);
     }, 5000);
-    return () => clearInterval(timer);
-  }, [heroSlides.length]);
+    return () => clearTimeout(timer);
+  }, [heroSlides, currentSlide]);
 
-  const nextSlide = () => setCurrentSlide(prev => (prev + 1) % heroSlides.length);
-  const prevSlide = () => setCurrentSlide(prev => (prev === 0 ? heroSlides.length - 1 : prev - 1));
-
-  // ─── Auto Popup Slider ────────────────────────────────────────────────────
-  const popupSlides = getSectionItems('home-popup-slides');
-  useEffect(() => {
-    if (!showPopup || popupSlides.length <= 1) return;
-    const timer = setInterval(() => {
-      setCurrentPopupSlide(prev => (prev + 1) % popupSlides.length);
-    }, 4500);
-    return () => clearInterval(timer);
-  }, [showPopup, popupSlides.length]);
-
-  const nextPopupSlide = () => setCurrentPopupSlide(prev => (prev + 1) % popupSlides.length);
-  const prevPopupSlide = () => setCurrentPopupSlide(prev => (prev === 0 ? popupSlides.length - 1 : prev - 1));
-
-  const closePopup = () => {
-    setShowPopup(false);
-    sessionStorage.setItem('homePopupDismissed', 'true');
+  const nextSlide = () => {
+    if (heroSlides) {
+      setSlideDirection('next');
+      setCurrentSlide(prev => (prev + 1) % heroSlides.length);
+    }
   };
+
+  const prevSlide = () => {
+    if (heroSlides) {
+      setSlideDirection('prev');
+      setCurrentSlide(prev => (prev === 0 ? heroSlides.length - 1 : prev - 1));
+    }
+  };
+
+
 
   return (
     <div className="relative overflow-hidden w-full bg-transparent">
-      {/* POPUP NOTIFICATION OVERLAY */}
-      <AnimatePresence>
-        {showPopup && popupSlides.length > 0 && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"
-            onClick={closePopup}
-          >
-            <motion.div
-              initial={{ scale: 0.9, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.9, opacity: 0 }}
-              className="relative inline-flex justify-center items-center"
-              style={{ maxWidth: 'calc(100vw - 120px)', maxHeight: 'calc(100vh - 100px)' }}
-              onClick={e => e.stopPropagation()}
-            >
-              <button
-                onClick={closePopup}
-                className="absolute -top-12 right-0 md:-right-12 w-10 h-10 bg-white/20 hover:bg-white text-white hover:text-slate-900 rounded-full flex items-center justify-center transition-colors shadow-lg backdrop-blur-md z-10"
-                aria-label="Close"
-              >
-                <FaTimes className="w-5 h-5" />
-              </button>
-
-              {popupSlides.length > 1 && (
-                <>
-                  <button onClick={(e) => { e.stopPropagation(); prevPopupSlide(); }} className="absolute -left-12 top-1/2 -translate-y-1/2 w-10 h-10 bg-white/20 hover:bg-white text-white hover:text-slate-900 rounded-full flex items-center justify-center transition-colors shadow-lg backdrop-blur-md z-10 hidden md:flex">
-                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" /></svg>
-                  </button>
-                  <button onClick={(e) => { e.stopPropagation(); nextPopupSlide(); }} className="absolute -right-12 top-1/2 -translate-y-1/2 w-10 h-10 bg-white/20 hover:bg-white text-white hover:text-slate-900 rounded-full flex items-center justify-center transition-colors shadow-lg backdrop-blur-md z-10 hidden md:flex">
-                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
-                  </button>
-                </>
-              )}
-
-              <AnimatePresence mode="wait">
-                <motion.img
-                  key={currentPopupSlide}
-                  initial={{ opacity: 0, x: 20 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  exit={{ opacity: 0, x: -20 }}
-                  transition={{ duration: 0.3 }}
-                  src={popupSlides[currentPopupSlide]?.image_url || popupSlides[currentPopupSlide]?.file_path}
-                  alt="Notification"
-                  style={{ maxWidth: 'calc(100vw - 120px)', maxHeight: 'calc(100vh - 100px)', width: 'auto', height: 'auto' }}
-                  className="object-contain rounded-xl shadow-2xl block"
-                />
-              </AnimatePresence>
-
-              {popupSlides.length > 1 && (
-                <div className="absolute -bottom-8 left-1/2 -translate-x-1/2 flex items-center gap-2">
-                  {popupSlides.map((_, i) => (
-                    <button
-                      key={i}
-                      onClick={() => setCurrentPopupSlide(i)}
-                      className={`w-2.5 h-2.5 rounded-full transition-all ${i === currentPopupSlide ? 'bg-white scale-125' : 'bg-white/40 hover:bg-white/60'}`}
-                    />
-                  ))}
-                </div>
-              )}
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* FLOATING NOTIFICATION BELL */}
-      <button 
-        onClick={() => {
-          if (popupSlides.length > 0) {
-            setShowPopup(true);
-          } else {
-            alert('No new notifications');
-          }
-        }}
-        className="fixed top-28 right-6 sm:top-32 sm:right-8 z-[90] w-12 h-12 bg-sky-200/60 hover:bg-sky-300/80 backdrop-blur-md border border-white/50 rounded-full flex items-center justify-center shadow-[0_4px_15px_rgba(0,0,0,0.15)] transition-all hover:scale-105"
-        aria-label="View Notification"
-      >
-        <div className="relative">
-          <FaRegBell className="w-5 h-5 text-slate-800" />
-          {popupSlides.length > 0 && !sessionStorage.getItem('homePopupDismissed') && (
-             <span className="absolute -top-1 -right-0.5 w-3 h-3 bg-amber-400 rounded-full border border-white shadow-sm animate-pulse"></span>
-          )}
-        </div>
-      </button>
-
       {/* 1. HERO SECTION */}
       <section className="relative h-[80vh] sm:h-[88vh] flex items-center justify-center px-6 overflow-hidden select-none">
-        {/* Background Slideshow — shows on top of video bg, or as white bg fallback */}
+        {/* Background Slideshow */}
         <div
           className="absolute inset-0 w-full h-full"
           style={{ zIndex: isVideoBg ? 0 : -10 }}
         >
-          {/* When video bg: show slides with slight transparency so video peeks through edges */}
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={currentSlide}
-              initial={{ opacity: 0 }}
-              animate={{ opacity: isVideoBg ? 0.92 : 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.8 }}
-              className="absolute inset-0 w-full h-full bg-cover bg-center"
-              style={{ backgroundImage: `url('${heroSlides[currentSlide]?.image_url || heroSlides[currentSlide]}')` }}
-            />
-          </AnimatePresence>
+          {isHeroLoading ? (
+            /* Shimmer skeleton while hero slides are loading */
+            <div className="absolute inset-0 w-full h-full skeleton-shimmer" />
+          ) : (
+            <AnimatePresence initial={false}>
+              <motion.div
+                key={currentSlide}
+                initial={{ x: slideDirection === 'next' ? '100%' : '-100%', opacity: 1 }}
+                animate={{ x: 0, opacity: 1 }}
+                exit={{ x: slideDirection === 'next' ? '-100%' : '100%', opacity: 1 }}
+                transition={{ type: "tween", duration: 0.6, ease: "easeInOut" }}
+                className="absolute inset-0 w-full h-full"
+              >
+                {heroSlides[currentSlide]?.media_type === 'video' ? (
+                  <>
+                    <video
+                      src={heroSlides[currentSlide].image_url}
+                      className={`w-full h-full object-cover ${heroSlides[currentSlide].mobile_media_url ? 'hidden md:block' : 'block'}`}
+                      autoPlay
+                      muted
+                      playsInline
+                      onEnded={nextSlide}
+                    />
+                    {heroSlides[currentSlide].mobile_media_url && (
+                      <video
+                        src={heroSlides[currentSlide].mobile_media_url}
+                        className="w-full h-full object-cover block md:hidden"
+                        autoPlay
+                        muted
+                        playsInline
+                        onEnded={nextSlide}
+                      />
+                    )}
+                  </>
+                ) : (
+                  <picture className="w-full h-full block">
+                    {heroSlides[currentSlide]?.mobile_media_url && (
+                      <source media="(max-width: 767px)" srcSet={heroSlides[currentSlide].mobile_media_url} />
+                    )}
+                    <img
+                      src={heroSlides[currentSlide]?.image_url || heroSlides[currentSlide]}
+                      alt="Hero slide"
+                      className="w-full h-full object-cover"
+                    />
+                  </picture>
+                )}
+              </motion.div>
+            </AnimatePresence>
+          )}
           {/* Fallback white bg when no image */}
-          {!isVideoBg && <div className="absolute inset-0 bg-white -z-10" />}
+          {!isVideoBg && <div className="absolute inset-0 bg-white -z-20" />}
         </div>
 
-        {/* Hero Overlay Text (from DB) - Removed per user request */}
-
-        {/* Arrow Controls */}
-        <button
-          onClick={prevSlide}
-          className="absolute left-4 sm:left-8 z-30 w-11 h-11 sm:w-14 sm:h-14 rounded-full bg-white/10 hover:bg-white/20 border border-white/20 text-white flex items-center justify-center font-bold shadow-lg backdrop-blur-sm transition-all active:scale-95"
-          aria-label="Previous Slide"
-        >←</button>
-        <button
-          onClick={nextSlide}
-          className="absolute right-4 sm:right-8 z-30 w-11 h-11 sm:w-14 sm:h-14 rounded-full bg-white/10 hover:bg-white/20 border border-white/20 text-white flex items-center justify-center font-bold shadow-lg backdrop-blur-sm transition-all active:scale-95"
-          aria-label="Next Slide"
-        >→</button>
+        {/* Arrow Controls — hidden while loading */}
+        {!isHeroLoading && (
+          <>
+            <button
+              onClick={prevSlide}
+              className="absolute left-4 sm:left-8 z-30 w-11 h-11 sm:w-14 sm:h-14 rounded-full bg-white/10 hover:bg-white/20 border border-white/20 text-white flex items-center justify-center font-bold shadow-lg backdrop-blur-sm transition-all active:scale-95"
+              aria-label="Previous Slide"
+            >←</button>
+            <button
+              onClick={nextSlide}
+              className="absolute right-4 sm:right-8 z-30 w-11 h-11 sm:w-14 sm:h-14 rounded-full bg-white/10 hover:bg-white/20 border border-white/20 text-white flex items-center justify-center font-bold shadow-lg backdrop-blur-sm transition-all active:scale-95"
+              aria-label="Next Slide"
+            >→</button>
+          </>
+        )}
 
         {/* Slide Indicator Dots */}
-        <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-30 flex gap-2.5">
-          {heroSlides.map((_, idx) => (
+        {!isHeroLoading && (
+          <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-30 flex gap-2.5">
+            {heroSlides.map((_, idx) => (
             <button
               key={idx}
               onClick={() => setCurrentSlide(idx)}
@@ -536,7 +524,8 @@ export default function Home() {
               aria-label={`Go to slide ${idx + 1}`}
             />
           ))}
-        </div>
+          </div>
+        )}
       </section>
 
       {/* 4. ABOUT US SECTION */}
@@ -547,13 +536,15 @@ export default function Home() {
           <div className="relative rounded-full overflow-hidden shadow-2xl border-8 border-white bg-white flex w-full aspect-[16/10] group">
             {/* Left Image */}
             <div className="w-1/2 h-full relative">
-              <img
+              <SmartImage
                 src={aboutImage}
                 alt="About JKKM 1"
+                aspectRatio=""
                 className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
-                onError={e => { e.target.onerror = null; e.target.src = '/assets/images/aboutimg.jpg'; }}
+                containerClassName="w-full h-full rounded-none"
+                fallbackSrc="/assets/images/aboutimg.jpg"
               />
-              <div className="absolute inset-0 bg-purple-900/10 mix-blend-multiply transition-opacity duration-700 group-hover:opacity-50" />
+              <div className="absolute inset-0 bg-purple-900/10 mix-blend-multiply transition-opacity duration-700 group-hover:opacity-50 pointer-events-none" />
             </div>
             
             {/* Subtle Divider */}
@@ -561,51 +552,60 @@ export default function Home() {
 
             {/* Right Image */}
             <div className="w-1/2 h-full relative">
-              <img
+              <SmartImage
                 src={aboutImage2}
                 alt="About JKKM 2"
+                aspectRatio=""
                 className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
-                onError={e => { e.target.onerror = null; e.target.src = '/assets/images/bg_1.jpg'; }}
+                containerClassName="w-full h-full rounded-none"
+                fallbackSrc="/assets/images/bg_1.jpg"
               />
-              <div className="absolute inset-0 bg-cyan-900/10 mix-blend-multiply transition-opacity duration-700 group-hover:opacity-50" />
+              <div className="absolute inset-0 bg-cyan-900/10 mix-blend-multiply transition-opacity duration-700 group-hover:opacity-50 pointer-events-none" />
             </div>
           </div>
 
           {/* Right: Text Content */}
-          <div className="flex flex-col gap-8 bg-transparent">
-            <div>
-              <span className="inline-block px-4 py-2 bg-primary/10 text-primary rounded-full text-sm font-bold uppercase tracking-widest mb-4">
-                <span dangerouslySetInnerHTML={{ __html: aboutLabel }}></span>
-              </span>
-              <h2 className="text-4xl md:text-5xl lg:text-6xl font-extrabold text-dark leading-[1.15]">
-                <span dangerouslySetInnerHTML={{ __html: aboutHeading }}></span>
-              </h2>
+          {aboutData === null ? (
+            <div className="flex flex-col gap-8 bg-transparent">
+              <Skeleton type="about-content" />
             </div>
-            
-            <div className="flex flex-col gap-6">
-              {aboutParagraphs.map((para, i) => (
-                <p key={i} className="text-slate-700 text-lg md:text-xl leading-relaxed">
-                  <span dangerouslySetInnerHTML={{ __html: para }}></span>
-                </p>
-              ))}
-            </div>
+          ) : (
+            <div className="flex flex-col gap-8 bg-transparent">
+              <div>
+                <span className="inline-block px-4 py-2 bg-primary/10 text-primary rounded-full text-sm font-bold uppercase tracking-widest mb-4">
+                  <span dangerouslySetInnerHTML={{ __html: aboutLabel }}></span>
+                </span>
+                <h2 className="text-4xl md:text-5xl lg:text-6xl font-extrabold text-dark leading-[1.15]">
+                  <span dangerouslySetInnerHTML={{ __html: aboutHeading }}></span>
+                </h2>
+              </div>
+              
+              <div className="flex flex-col gap-6">
+                {aboutParagraphs.map((para, i) => (
+                  <p key={i} className="text-slate-700 text-lg md:text-xl leading-relaxed">
+                    <span dangerouslySetInnerHTML={{ __html: para }}></span>
+                  </p>
+                ))}
+              </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 mt-4 p-6 bg-white rounded-3xl shadow-lg border border-slate-100">
-              {aboutCheckmarks.map((item, i) => (
-                <div key={i} className="flex items-center gap-4">
-                  <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
-                    <span className="text-primary font-bold text-lg">✓</span>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 mt-4 p-6 bg-white rounded-3xl shadow-lg border border-slate-100">
+                {aboutCheckmarks.map((item, i) => (
+                  <div key={i} className="flex items-center gap-4">
+                    <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
+                      <span className="text-primary font-bold text-lg">✓</span>
+                    </div>
+                    <span className="text-base font-bold text-slate-800">
+                      <span dangerouslySetInnerHTML={{ __html: item }}></span>
+                    </span>
                   </div>
-                  <span className="text-base font-bold text-slate-800">
-                    <span dangerouslySetInnerHTML={{ __html: item }}></span>
-                  </span>
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
-          </div>
+          )}
         </div>
       </section>
 
+      {/* 4.5 COLLEGE VIDEO SHOWCASE (Removed per user request) */}
 
 
       {/* 2. CORE FEATURES SECTION */}
@@ -620,43 +620,53 @@ export default function Home() {
             </h2>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
-            {featureCards.map((card, idx) => (
-              <motion.div
-                key={idx}
-                whileHover={{ y: -8 }}
-                className={`p-8 rounded-[2rem] border border-slate-100 shadow-xl shadow-slate-200/40 flex flex-col justify-between items-start gap-6 hover:shadow-2xl transition-all bg-white ${card.theme}`}
-              >
-                <div className="flex flex-col gap-5">
-                  <div className="p-4 rounded-2xl w-fit bg-primary/5 border border-primary/10">
-                    {typeof card.icon === 'string' ? (
-                      <span dangerouslySetInnerHTML={{ __html: card.icon }} className="text-4xl" />
-                    ) : (
-                      card.icon
-                    )}
+          {featureCards === null ? (
+            <Skeleton type="card" count={4} />
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
+              {featureCards.map((card, idx) => (
+                <motion.div
+                  key={idx}
+                  whileHover={{ y: -8 }}
+                  className={`p-8 rounded-[2rem] border border-slate-100 shadow-xl shadow-slate-200/40 flex flex-col justify-between items-start gap-6 hover:shadow-2xl transition-all bg-white ${card.theme}`}
+                >
+                  <div className="flex flex-col gap-5">
+                    <div className="p-4 rounded-2xl w-fit bg-primary/5 border border-primary/10">
+                      {typeof card.icon === 'string' ? (
+                        <span dangerouslySetInnerHTML={{ __html: card.icon }} className="text-4xl" />
+                      ) : (
+                        card.icon
+                      )}
+                    </div>
+                    <h3 className="font-extrabold text-xl leading-snug text-dark">
+                      <span dangerouslySetInnerHTML={{ __html: card.title }}></span>
+                    </h3>
+                    <p className="text-base leading-relaxed text-slate-600">
+                      <span dangerouslySetInnerHTML={{ __html: card.desc }}></span>
+                    </p>
                   </div>
-                  <h3 className="font-extrabold text-xl leading-snug text-dark">
-                    <span dangerouslySetInnerHTML={{ __html: card.title }}></span>
-                  </h3>
-                  <p className="text-base leading-relaxed text-slate-600">
-                    <span dangerouslySetInnerHTML={{ __html: card.desc }}></span>
-                  </p>
-                </div>
-              </motion.div>
-            ))}
-          </div>
+                </motion.div>
+              ))}
+            </div>
+          )}
         </div>
       </section>
 
       {/* 3. STATS SECTION */}
       <section className="py-12 bg-white/70 backdrop-blur-sm border-y border-slate-100 relative z-10">
-        <div className="max-w-7xl mx-auto px-6 grid grid-cols-2 md:grid-cols-4 gap-8">
-          {stats.map((stat, idx) => (
-            <div key={idx} className="text-center">
-              <h3 className="text-4xl font-bold font-poppins text-primary"><span dangerouslySetInnerHTML={{ __html: stat.value }}></span ></h3>
-              <p className="text-sm font-medium text-slate-500 mt-2"><span dangerouslySetInnerHTML={{ __html: stat.label }}></span ></p>
+        <div className="max-w-7xl mx-auto px-6">
+          {stats === null ? (
+            <Skeleton type="stat-bar" count={4} />
+          ) : (
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
+              {stats.map((stat, idx) => (
+                <div key={idx} className="text-center">
+                  <h3 className="text-4xl font-bold font-poppins text-primary"><span dangerouslySetInnerHTML={{ __html: stat.value }}></span ></h3>
+                  <p className="text-sm font-medium text-slate-500 mt-2"><span dangerouslySetInnerHTML={{ __html: stat.label }}></span ></p>
+                </div>
+              ))}
             </div>
-          ))}
+          )}
         </div>
       </section>
 
@@ -673,39 +683,43 @@ export default function Home() {
             {/* Circulars List */}
             <div className="bg-white p-8 rounded-[2rem] shadow-xl shadow-slate-100/50 border border-slate-100 flex flex-col gap-6">
               <h3 className="text-xl font-bold font-poppins text-dark border-b border-slate-100 pb-4">Latest Circulars & Notices</h3>
-              <div
-                className="flex flex-col gap-6 h-64 overflow-hidden relative"
-                onMouseEnter={() => { if(scrollRef.current) scrollRef.current.style.overflowY = 'auto'; }}
-                onMouseLeave={() => { if(scrollRef.current) scrollRef.current.style.overflowY = 'hidden'; }}
-              >
-                <div ref={scrollRef} className="flex flex-col gap-6 h-full overflow-hidden hide-scrollbar pb-10">
-                  {[...circulars, ...circulars].map((item, idx) => (
-                    <div 
-                      key={idx} 
-                      className={`flex gap-4 group shrink-0 relative ${item.link_url ? 'cursor-pointer' : ''}`}
-                    >
-                      {item.link_url && (
-                        <a href={item.link_url.startsWith('http') || item.link_url.startsWith('/') || item.link_url.startsWith('data:') ? item.link_url : `https://${item.link_url}`} target="_blank" rel="noreferrer" className="absolute inset-0 z-20" aria-label={`Link for ${item.title}`}></a>
-                      )}
-                      <div className="flex-shrink-0 w-16 h-16 bg-primary/5 rounded-2xl flex flex-col items-center justify-center border border-primary/10 group-hover:bg-primary group-hover:text-white transition-colors">
-                        <span className="text-lg font-bold font-poppins">{(item.date || '').split(' ')[1]?.replace(',', '')}</span>
-                        <span className="text-[10px] font-bold uppercase tracking-widest">{(item.date || '').split(' ')[0]}</span>
+              {circulars === null ? (
+                <div className="h-64"><Skeleton type="circular-item" count={3} /></div>
+              ) : (
+                <div
+                  className="flex flex-col gap-6 h-64 overflow-hidden relative"
+                  onMouseEnter={() => { if(scrollRef.current) scrollRef.current.style.overflowY = 'auto'; }}
+                  onMouseLeave={() => { if(scrollRef.current) scrollRef.current.style.overflowY = 'hidden'; }}
+                >
+                  <div ref={scrollRef} className="flex flex-col gap-6 h-full overflow-hidden hide-scrollbar pb-10">
+                    {[...circulars, ...circulars].map((item, idx) => (
+                      <div 
+                        key={idx} 
+                        className={`flex gap-4 group shrink-0 relative ${item.link_url ? 'cursor-pointer' : ''}`}
+                      >
+                        {item.link_url && (
+                          <a href={item.link_url.startsWith('http') || item.link_url.startsWith('/') || item.link_url.startsWith('data:') ? item.link_url : `https://${item.link_url}`} target="_blank" rel="noreferrer" className="absolute inset-0 z-20" aria-label={`Link for ${item.title}`}></a>
+                        )}
+                        <div className="flex-shrink-0 w-16 h-16 bg-primary/5 rounded-2xl flex flex-col items-center justify-center border border-primary/10 group-hover:bg-primary group-hover:text-white transition-colors">
+                          <span className="text-lg font-bold font-poppins">{(item.date || '').split(' ')[1]?.replace(',', '')}</span>
+                          <span className="text-[10px] font-bold uppercase tracking-widest">{(item.date || '').split(' ')[0]}</span>
+                        </div>
+                        <div className="flex flex-col gap-1 justify-center relative w-full pr-12">
+                          <h4 className="text-sm font-bold text-dark group-hover:text-primary transition-colors flex items-center gap-2">
+                            <span dangerouslySetInnerHTML={{ __html: item.title }}></span>
+                            {item.isNew && (
+                              <span className="animate-bounce bg-rose-500 text-white text-[9px] px-2 py-0.5 rounded-full font-black tracking-widest shadow-lg shadow-rose-500/40">
+                                NEW
+                              </span>
+                            )}
+                          </h4>
+                          <p className="text-xs text-slate-500 leading-relaxed line-clamp-2"><span dangerouslySetInnerHTML={{ __html: item.desc }}></span ></p>
+                        </div>
                       </div>
-                      <div className="flex flex-col gap-1 justify-center relative w-full pr-12">
-                        <h4 className="text-sm font-bold text-dark group-hover:text-primary transition-colors flex items-center gap-2">
-                          {item.title}
-                          {item.isNew && (
-                            <span className="animate-bounce bg-rose-500 text-white text-[9px] px-2 py-0.5 rounded-full font-black tracking-widest shadow-lg shadow-rose-500/40">
-                              NEW
-                            </span>
-                          )}
-                        </h4>
-                        <p className="text-xs text-slate-500 leading-relaxed line-clamp-2"><span dangerouslySetInnerHTML={{ __html: item.desc }}></span ></p>
-                      </div>
-                    </div>
-                  ))}
+                    ))}
+                  </div>
                 </div>
-              </div>
+              )}
               <Link to="/news" className="mt-4 text-xs font-bold text-primary flex items-center gap-2 hover:gap-3 transition-all w-fit">
                 View All Updates <FaArrowRight />
               </Link>
@@ -733,7 +747,8 @@ export default function Home() {
           </div>
         </div>
       </section>
-{/* 6.5 CAMPUS EVENTS */}
+
+      {/* 6.5 CAMPUS EVENTS */}
       <section className="relative py-24 overflow-hidden z-10">
         <div className="absolute inset-0 w-full h-full -z-10">
           <img src="/assets/img/carousel-3.jpg" alt="Campus Event Background" className="w-full h-full object-cover brightness-50" />
@@ -745,6 +760,11 @@ export default function Home() {
             <span className="text-amber-500">Campus</span> {eventsHeading.replace('Campus ', '')}
           </h2>
 
+          {campusEvents === null ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+              {[1,2,3,4].map(i => <div key={i} className="skeleton-shimmer h-64 rounded-[1.5rem]" />)}
+            </div>
+          ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
             {campusEvents.map((event, idx) => (
               <div 
@@ -756,8 +776,8 @@ export default function Home() {
                 )}
                 {event.image_url && (
                   <div className="w-full h-40 overflow-hidden relative shrink-0">
-                    <img src={event.image_url} alt={event.title} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent" />
+                    <SmartImage src={event.image_url} alt={event.title} aspectRatio="16/10" containerClassName="w-full h-full rounded-none" className="group-hover:scale-110 transition-transform duration-500" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent pointer-events-none" />
                   </div>
                 )}
 
@@ -784,6 +804,7 @@ export default function Home() {
               </div>
             ))}
           </div>
+          )}
         </div>
       </section>
 
@@ -796,6 +817,11 @@ export default function Home() {
             <p className="text-slate-500 text-xs mt-3">{programsDesc || 'We offer recognized professional pharmaceutical courses designed to prepare students for core clinical, research, and retail pharmaceutical careers.'}</p>
           </div>
 
+          {courses === null ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
+              {[1,2,3,4].map(i => <div key={i} className="skeleton-shimmer h-80 rounded-[2rem]" />)}
+            </div>
+          ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
             {courses.map((course, idx) => (
               <div
@@ -803,8 +829,8 @@ export default function Home() {
                 className="bg-white/95 backdrop-blur-sm border border-slate-100 hover:border-primary/20 rounded-[2rem] hover:shadow-2xl transition-all duration-300 flex flex-col overflow-hidden group"
               >
                 <div className="relative h-48 overflow-hidden">
-                  <img src={course.img} alt={course.name} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/20 to-transparent" />
+                  <SmartImage src={course.img} alt={course.name} aspectRatio="16/10" containerClassName="w-full h-full rounded-none" className="group-hover:scale-110 transition-transform duration-500" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/20 to-transparent pointer-events-none" />
                   <div className="absolute bottom-4 left-4 p-3 bg-white/20 backdrop-blur-md rounded-2xl border border-white/30">{course.icon}</div>
                 </div>
 
@@ -821,9 +847,10 @@ export default function Home() {
               </div>
             ))}
           </div>
+          )}
         </div>
       </section>
 
-          </div>
+    </div>
   );
 }

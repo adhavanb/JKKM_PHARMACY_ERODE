@@ -50,6 +50,7 @@ const defaultFunctions = [
 const defaultTabs = [
   { id: 'iqac', name: 'IQAC Composition' },
   { id: 'mom', name: 'Minutes of Meetings (MOM)' },
+  { id: 'mou', name: 'MoU Meeting' },
   { id: 'naac', name: 'NAAC Certifications' },
   { id: 'rti', name: 'RTI Compliance' },
   { id: 'nirf', name: 'NIRF Reports' }
@@ -80,6 +81,7 @@ export default function IQAC() {
   const [dynamicMomFiles, setDynamicMomFiles] = useState(defaultMomFiles);
   const [dynamicNaacFiles, setDynamicNaacFiles] = useState(defaultNaacFiles);
   const [dynamicNirfFiles, setDynamicNirfFiles] = useState(defaultNirfFiles);
+  const [dynamicMouFiles, setDynamicMouFiles] = useState([]);
   const [rtiData, setRtiData] = useState({
     heading: 'Right to Information (RTI) Declaration',
     description: 'As per the regulatory standards set by government commissions, the college maintains complete transparency and lists public disclosures in accordance with the Right to Information Act.',
@@ -103,6 +105,9 @@ export default function IQAC() {
           }
           if (Array.isArray(d.mom) && d.mom.length > 0) {
             setDynamicMomFiles(d.mom.map((m) => ({ name: m.title, link: m.file_path, description: m.description })));
+          }
+          if (Array.isArray(d.mou) && d.mou.length > 0) {
+            setDynamicMouFiles(d.mou.map((m) => ({ name: m.title, link: m.file_path, description: m.description })));
           }
           if (Array.isArray(d.naac) && d.naac.length > 0) {
             setDynamicNaacFiles(d.naac.map((n) => ({ name: n.title, link: n.file_path, tag: n.description || 'NAAC A+ accredited' })));
@@ -287,6 +292,43 @@ export default function IQAC() {
                   </a>
                 </div>
               ))}
+            </motion.div>
+          )}
+
+          {activeTab === 'mou' && (
+            <motion.div
+              key="mou"
+              initial={{ opacity: 0, y: 15 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -15 }}
+              className="grid grid-cols-1 md:grid-cols-2 gap-6"
+            >
+              {dynamicMouFiles.length === 0 ? (
+                <div className="col-span-full text-center py-20 text-slate-500">
+                  <p className="text-lg font-medium">No MoU Meeting documents uploaded.</p>
+                </div>
+              ) : (
+                dynamicMouFiles.map((file, idx) => (
+                  <div
+                    key={idx}
+                    className="bg-white border border-slate-100 p-8 rounded-[2rem] shadow-xl shadow-slate-100 flex justify-between items-center hover:shadow-2xl transition-all"
+                  >
+                    <div className="flex flex-col gap-1">
+                      <h3 className="font-bold text-dark font-poppins text-base"><span dangerouslySetInnerHTML={{ __html: file.name }}></span ></h3>
+                      <span className="text-slate-400 text-[10px] uppercase font-bold tracking-widest">
+                        {file.description || 'MoU Meeting Resolution Document'}
+                      </span>
+                    </div>
+                    <a
+                      href={file.link}
+                      download
+                      className="bg-primary/10 hover:bg-primary/20 text-primary w-10 h-10 rounded-full flex items-center justify-center font-bold text-base transition-all"
+                    >
+                      ↓
+                    </a>
+                  </div>
+                ))
+              )}
             </motion.div>
           )}
 
