@@ -80,10 +80,10 @@ export default function BugReportsManager() {
 
   const handleBugDelete = (id) => {
     if (!window.confirm('Are you sure you want to delete this error log?')) return;
-    fetch('/api/error_logs.php', {
-      method: 'DELETE',
+    fetch(`/api/error_logs.php?action=delete&id=${id}`, {
+      method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ id })
+      body: JSON.stringify({ id, action: 'delete' })
     })
       .then(res => res.json())
       .then(() => fetchLogs())
@@ -96,10 +96,10 @@ export default function BugReportsManager() {
       : 'Are you sure you want to CLEAR ALL error logs from the database?';
     if (!window.confirm(msg)) return;
 
-    fetch('/api/error_logs.php', {
-      method: 'DELETE',
+    fetch(`/api/error_logs.php?action=delete${onlyResolved ? '&clearResolved=true' : ''}`, {
+      method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(onlyResolved ? { clearResolved: true } : {})
+      body: JSON.stringify(onlyResolved ? { clearResolved: true, action: 'delete' } : { action: 'delete' })
     })
       .then(res => res.json())
       .then(() => fetchLogs())

@@ -63,6 +63,7 @@ $defaultMenu = [
 ];
 
 if ($_SERVER['REQUEST_METHOD'] === 'GET') {
+    header('Cache-Control: public, max-age=60, s-maxage=300, stale-while-revalidate=600');
     try {
         $stmt = $pdo->prepare("SELECT settings_value FROM settings WHERE settings_key = ?");
         $stmt->execute([$settings_key]);

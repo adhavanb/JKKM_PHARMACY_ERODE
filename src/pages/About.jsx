@@ -1,192 +1,140 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
+import { 
+  FaUniversity, FaUserTie, FaCompass, FaBookOpen, FaFilePdf, 
+  FaCheckCircle, FaUserCheck, FaArrowDown
+} from 'react-icons/fa';
 import SmartImage from '../components/UI/SmartImage';
+import Skeleton from '../components/UI/Skeleton';
+import { getCache, fetchWithCache } from '../utils/apiCache';
 
-// Helper to extract list items from dynamic editor HTML robustly
+// Helper to extract list items from dynamic editor HTML / text cleanly
 function extractMissionItems(htmlContent) {
   if (!htmlContent) return [];
-  
   const temp = document.createElement('div');
   temp.innerHTML = htmlContent;
   
-  // Try <li> elements first
   const lis = temp.getElementsByTagName('li');
   if (lis.length > 0) {
-    return Array.from(lis).map(li => li.textContent.trim()).filter(Boolean);
+    return Array.from(lis)
+      .map(li => li.textContent.trim())
+      .filter(t => t && !/^vision\s*:/i.test(t) && !/^mission\s*:/i.test(t));
   }
   
-  // Try <p> elements next
   const ps = temp.getElementsByTagName('p');
   if (ps.length > 0) {
-    return Array.from(ps).map(p => p.textContent.trim()).filter(Boolean);
+    return Array.from(ps)
+      .map(p => p.textContent.trim())
+      .filter(t => t && !/^vision\s*:/i.test(t) && !/^mission\s*:/i.test(t));
   }
   
-  // Fall back to newline or <br> splitting
   const text = temp.innerHTML.replace(/<br\s*\/?>/gi, '\n');
   temp.innerHTML = text;
   return (temp.textContent || '')
     .split('\n')
     .map(l => l.trim())
-    .filter(Boolean);
+    .filter(t => t && !/^vision\s*:/i.test(t) && !/^mission\s*:/i.test(t));
 }
 
+// Helper to extract clean vision statement
+function extractVisionText(dynamicRecord) {
+  if (dynamicRecord?.subtitle && dynamicRecord.subtitle.trim().length > 10) {
+    return dynamicRecord.subtitle.trim();
+  }
+  if (dynamicRecord?.content_text) {
+    const vMatch = dynamicRecord.content_text.match(/Vision:\s*([^\n\r]+)/i);
+    if (vMatch && vMatch[1]) {
+      return vMatch[1].trim();
+    }
+  }
+  return 'Providing excellence in Pharmacy education to cater to healthcare needs in community and pharma industries utilizing our profound wisdom in Pharmaceutical Sciences.';
+}
 
-const defaultTabs = [
+const TABS_CONFIG = [
+  {
+    id: 'vision-mission',
+    sectionKey: 'about-vision',
+    aliases: ['vision-mission', 'vision', 'mission'],
+    name: 'Vision & Mission',
+    title: 'Vision and Mission',
+    icon: <FaCompass className="w-4 h-4" />
+  },
   {
     id: 'about-college',
     sectionKey: 'about-college',
+    aliases: ['about-college', 'about'],
     name: 'About College & Prospectus',
     title: 'About JKKMIHSCP',
-    defaultContent: (
-      <div className="flex flex-col gap-6 text-slate-600 text-base leading-relaxed text-justify">
-        <p>
-          The J.K.K.Munirajah Institute of Health Sciences College of Pharmacy (JKKMIHSCP) was established in the year 2015, under the auspices of Annai J.K.K. Sampoorani Ammal Charitable Trust. The college is recognized by the Government of Tamil Nadu and affiliated to The Tamil Nadu Dr. MGR Medical University, Chennai, approved by the Pharmacy Council of India (PCI) and All India Council for Technical Education (AICTE), New Delhi.
-        </p>
-        <p>
-          JKKMIHSCP is located in Thookkanaikanpalayam, Gobi Taluk, Erode district. (T.N.Palayam is routed on the Sathyamangalam to Bhavani highway, 8 Kms from Gobichettipalayam). Agriculture and textile industries contribute majorly to the economy of the district. The town is situated at 213 meters (699ft) above sea level surrounded by the Western Ghats. The Lakshmi Hayagreevar temple is located in the proximity of the campus. The location is a picturesque, breezy natural campus with the aroma of Western Ghats befitting the ideal study atmosphere in a highly hygienic and non-polluted ambience.
-        </p>
-        <div className="bg-primary/5 p-6 rounded-2xl border border-primary/10 mt-2">
-          <h4 className="font-bold text-primary font-poppins text-lg mb-2">Our Vision</h4>
-          <p className="text-slate-700">
-            To be a premier educational institution that practices quality pedagogy, encourages innovation and research in field of pharmaceutical sciences, along with instilling good values in the development of students into valuable global citizens at college level.
-          </p>
-        </div>
-      </div>
-    )
-  },
-  {
-    id: 'vision',
-    sectionKey: 'about-vision',
-    name: 'Our Vision',
-    title: 'Our Vision',
-    defaultContent: (
-      <div className="bg-primary/5 border-l-4 border-primary p-6 rounded-r-3xl">
-        <h3 className="text-xl font-bold text-dark font-poppins mb-2">Our Vision</h3>
-        <p className="text-slate-600 text-base leading-relaxed text-justify">
-          Providing excellence in Pharmacy education to cater healthcare needs in community and pharma industries utilizing our profound wisdom in Pharmaceutical Sciences.
-        </p>
-      </div>
-    )
-  },
-  {
-    id: 'mission',
-    sectionKey: 'about-vision',
-    name: 'Our Mission',
-    title: 'Our Mission',
-    defaultContent: (
-      <div className="bg-accent/5 border-l-4 border-accent p-6 rounded-r-3xl">
-        <h3 className="text-xl font-bold text-dark font-poppins mb-4">Our Mission</h3>
-        <ul className="flex flex-col gap-4 text-slate-600 text-base leading-relaxed text-justify">
-          <li className="flex gap-3">
-            <span className="text-accent font-bold">✓</span>
-            <span>Providing exemplary, professional education and to foster a culture of discipline and professionalism among students.</span>
-          </li>
-          <li className="flex gap-3">
-            <span className="text-accent font-bold">✓</span>
-            <span>Cultivating research and leadership qualities among the students and pharmacy professionals to enhance the quality of pharmaceutical care in the community.</span>
-          </li>
-          <li className="flex gap-3">
-            <span className="text-accent font-bold">✓</span>
-            <span>Motivating individuals to strive for excellence in delivering healthcare in the field of health sciences.</span>
-          </li>
-          <li className="flex gap-3">
-            <span className="text-accent font-bold">✓</span>
-            <span>To encourage innovative projects in drug information and discovery.</span>
-          </li>
-        </ul>
-      </div>
-    )
+    icon: <FaUniversity className="w-4 h-4" />
   },
   {
     id: 'founder-message',
     sectionKey: 'about-founder',
+    aliases: ['founder-message', 'founder'],
     name: "Founder's Message",
     title: "Dr. J.K.K. Munirajah M.Tech., Bolton (D.Lit)",
     role: "Founder & Visionary",
-    image: "/assets/images/Founder.jpg",
-    defaultContent: (
-      <div className="flex flex-col gap-4 text-slate-600 text-base leading-relaxed text-justify">
-        <p className="font-semibold text-dark">
-          Dr. J.K.K.Munirajah, M.Tech (Bolton)., D.Litt., — Correspondent & Managing Trustee
-        </p>
-        <p>
-          Dr. J.K.K.Munirajah, a leading educationist, philanthropist and Industrialist of Komarapalayam town, Namakkal Dt, Tamilnadu, India is the founder, Chairman and Managing Trustee of Annai J.K.K.Sampoorani Ammal Charitable Trust established in the year 1972.
-        </p>
-      </div>
-    )
+    defaultImage: "/assets/images/Founder.jpg",
+    icon: <FaUserTie className="w-4 h-4" />
   },
   {
     id: 'chairman-message',
     sectionKey: 'about-chairman',
+    aliases: ['chairman-message', 'chairman'],
     name: "Chairman's Message",
     title: "Mrs. Vasanthakumari Munirajah",
     role: "Managing Trustee & Chairman",
-    image: "/assets/images/Chairman.jpg",
-    defaultContent: (
-      <div className="flex flex-col gap-4 text-slate-600 text-base leading-relaxed text-justify">
-        <p>
-          Empowering youth with value-based healthcare education and modern pharmaceutical research facilities.
-        </p>
-      </div>
-    )
+    defaultImage: "/assets/images/Chairman.jpg",
+    icon: <FaUserCheck className="w-4 h-4" />
   },
   {
     id: 'secretary-message',
     sectionKey: 'about-secretary',
+    aliases: ['secretary-message', 'secretary'],
     name: "Secretary's Message",
-    title: "Mr. O.S. Jayabal",
+    title: "Mrs. M. Kasthuripriya MBA",
     role: "Secretary",
-    image: "/assets/images/Secretary.jpg",
-    defaultContent: (
-      <div className="flex flex-col gap-4 text-slate-600 text-base leading-relaxed text-justify">
-        <p>
-          Providing state-of-the-art infrastructure and placement opportunities for pharmaceutical scholars.
-        </p>
-      </div>
-    )
+    defaultImage: "/assets/images/Secretary.jpg",
+    icon: <FaUserTie className="w-4 h-4" />
   },
   {
     id: 'principal-message',
     sectionKey: 'about-principal',
+    aliases: ['principal-message', 'principal'],
     name: "Principal's Message",
-    title: "Dr. P. Perumal M.Pharm., Ph.D.",
-    role: "Principal",
-    image: "/assets/images/Principal.jpeg",
-    defaultContent: (
-      <div className="flex flex-col gap-4 text-slate-600 text-base leading-relaxed text-justify">
-        <p>
-          Welcome to J.K.K. Nattraja College of Pharmacy. We are committed to academic excellence, discipline, and research.
-        </p>
-      </div>
-    )
+    title: "Dr. P. Perumal M.Pharm., Ph.D., FIC.",
+    role: "Professor & Principal",
+    defaultImage: "/assets/images/Principal.jpeg",
+    icon: <FaUserTie className="w-4 h-4" />
   }
 ];
 
 export default function About() {
+  const { tab } = useParams();
   const location = useLocation();
   const navigate = useNavigate();
-  const [activeTab, setActiveTab] = useState('about-college');
-  const [dbContentMap, setDbContentMap] = useState({});
-  const [tabs, setTabs] = useState(defaultTabs);
+
+  // Initialize from instant cache (0ms load) if available
+  const [dbContentMap, setDbContentMap] = useState(() => {
+    const cached = getCache('/api/content.php?page_key=about');
+    if (cached && Array.isArray(cached.data)) {
+      const map = {};
+      cached.data.forEach(item => { map[item.section_key] = item; });
+      return map;
+    }
+    return null;
+  });
+
   const [prospectusLink, setProspectusLink] = useState('/assets/Files/PROSPECTUS.pdf');
 
+  // Fetch live SQL content for about page with SWR
   useEffect(() => {
-    fetch('/api/documents.php?category=Prospectus')
-      .then(res => res.json())
-      .then(resData => {
-        if (resData.status === 'success' && Array.isArray(resData.data) && resData.data.length > 0) {
-          setProspectusLink(resData.data[0].file_path || '/assets/Files/PROSPECTUS.pdf');
-        }
-      })
-      .catch(() => {});
-  }, []);
+    let alive = true;
 
-  useEffect(() => {
-    fetch('/api/content.php?page_key=about')
-      .then((res) => res.json())
+    fetchWithCache('/api/content.php?page_key=about')
       .then((resData) => {
-        if (resData.status === 'success' && Array.isArray(resData.data)) {
+        if (alive && resData && resData.status === 'success' && Array.isArray(resData.data)) {
           const map = {};
           resData.data.forEach((item) => {
             map[item.section_key] = item;
@@ -196,233 +144,259 @@ export default function About() {
       })
       .catch(() => {});
 
-    // Fetch dynamic submenus from Menu Builder
-    fetch('/api/menu_settings.php')
-      .then(res => res.json())
-      .then(data => {
-        if (data.status === 'success' && Array.isArray(data.data)) {
-          const parent = data.data.find(item => 
-            item.name.toLowerCase().includes('about') || 
-            (item.dropdown && item.dropdown.some(sub => sub.path.startsWith('/about/')))
-          );
-          if (parent && Array.isArray(parent.dropdown)) {
-            const dynamicTabs = parent.dropdown.map(sub => {
-              const tabId = sub.path.split('/').pop();
-              const existing = defaultTabs.find(t => t.id === tabId);
-              if (existing) {
-                return { ...existing, name: sub.name };
-              }
-              return {
-                id: tabId,
-                sectionKey: `about-${tabId}`,
-                name: sub.name,
-                title: sub.name
-              };
-            });
-            setTabs(dynamicTabs);
-          }
+    fetchWithCache('/api/documents.php?category=Prospectus')
+      .then(resData => {
+        if (alive && resData && resData.status === 'success' && Array.isArray(resData.data) && resData.data.length > 0) {
+          setProspectusLink(resData.data[0].file_path || '/assets/Files/PROSPECTUS.pdf');
         }
       })
       .catch(() => {});
+
+    return () => { alive = false; };
   }, []);
 
-  useEffect(() => {
-    const pathSegments = location.pathname.split('/');
-    const lastSegment = pathSegments[pathSegments.length - 1];
-    const matchingTab = tabs.find((t) => t.id === lastSegment);
-    if (matchingTab) {
-      setActiveTab(matchingTab.id);
-    }
-  }, [location, tabs]);
+  // Determine current tab from URL parameter
+  const currentTabId = tab || location.pathname.split('/').pop() || 'vision-mission';
+  const matchedTab = TABS_CONFIG.find(t => t.aliases.includes(currentTabId)) || TABS_CONFIG[0];
+  const dynamicRecord = dbContentMap ? dbContentMap[matchedTab.sectionKey] : null;
 
-  const selectedTab = tabs.find((t) => t.id === activeTab) || tabs[0];
-  const dynamicRecord = dbContentMap[selectedTab.sectionKey];
-
-  const handleTabChange = (id) => {
-    setActiveTab(id);
-    navigate(`/about/${id}`);
+  const handleTabChange = (targetId) => {
+    navigate(`/about/${targetId}`);
   };
 
+  const isLeaderTab = ['founder-message', 'chairman-message', 'secretary-message', 'principal-message'].includes(matchedTab.id);
+  const isVisionMission = matchedTab.id === 'vision-mission';
+  const isAboutCollege = matchedTab.id === 'about-college';
+
+  const visionText = extractVisionText(dynamicRecord);
+  const missionItems = extractMissionItems(dynamicRecord?.content_text);
+
   return (
-    <div className="min-h-screen bg-transparent py-12 px-6">
-      {/* Header */}
-      <div className="max-w-7xl mx-auto mb-16 text-center">
-        <span className="text-sm font-bold uppercase tracking-widest text-primary bg-primary/10 px-4 py-2 rounded-full">
-          About Us
+    <div className="min-h-screen bg-slate-50/50 py-10 px-4 sm:px-6 lg:px-8">
+      
+      {/* Header Banner */}
+      <div className="max-w-6xl mx-auto mb-10 text-center">
+        <span className="text-xs font-bold uppercase tracking-widest text-primary bg-primary/10 px-3.5 py-1.5 rounded-full">
+          About JKKMIHSCP
         </span>
-        <h1 className="text-4xl sm:text-5xl font-extrabold text-dark mt-6 font-poppins">
-          Who We Are
+        <h1 className="text-3xl sm:text-4xl font-extrabold text-dark mt-3 font-poppins">
+          {matchedTab.name}
         </h1>
-        <p className="text-slate-500 max-w-xl mx-auto mt-4 text-base">
-          Discover the history, pillars, and leadership messages driving academic excellence in pharmacy.
+        <p className="text-slate-500 max-w-xl mx-auto mt-2 text-sm">
+          Discover the history, leadership, and vision driving our pharmaceutical excellence.
         </p>
       </div>
 
-      {/* Tabs Row */}
-      <div className="max-w-6xl mx-auto mb-12 flex flex-wrap gap-2 justify-center bg-white p-2 border border-slate-100 rounded-3xl shadow-sm">
-        {tabs.map((tab) => (
-          <button
-            key={tab.id}
-            onClick={() => handleTabChange(tab.id)}
-            className={`px-6 py-3 text-sm font-bold rounded-2xl transition-all ${
-              activeTab === tab.id
-                ? 'bg-primary text-white shadow-md'
-                : 'text-slate-600 hover:bg-slate-50'
-            }`}
-          ><span dangerouslySetInnerHTML={{ __html: tab.name }}></span ></button>
-        ))}
+      {/* Interactive Tabs Menu */}
+      <div className="max-w-5xl mx-auto mb-10">
+        <div className="bg-white p-2 rounded-2xl border border-slate-200 shadow-sm flex flex-wrap items-center justify-center gap-1.5 sm:gap-2">
+          {TABS_CONFIG.map((t) => {
+            const isActive = matchedTab.id === t.id;
+            return (
+              <button
+                key={t.id}
+                onClick={() => handleTabChange(t.id)}
+                className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all ${
+                  isActive
+                    ? 'bg-primary text-white shadow-md shadow-primary/25 scale-100'
+                    : 'text-slate-600 hover:text-primary hover:bg-slate-50'
+                }`}
+              >
+                {t.icon}
+                <span>{t.name}</span>
+              </button>
+            );
+          })}
+        </div>
       </div>
 
-      {/* Tab Contents */}
-      <div className="max-w-6xl mx-auto">
+      {/* Main Content Area Displaying Selected SQL Record */}
+      <div className="max-w-5xl mx-auto">
         <AnimatePresence mode="wait">
-          {selectedTab && (
-            <motion.div
-              key={selectedTab.id}
-              initial={{ opacity: 0, y: 15 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -15 }}
-              transition={{ duration: 0.3 }}
-              className="bg-white/90 backdrop-blur-sm border border-slate-100 rounded-[2.5rem] p-8 sm:p-12 shadow-xl shadow-slate-100/50 grid grid-cols-1 lg:grid-cols-12 gap-12 items-start"
-            >
-              {/* Portrait Side */}
-              {['vision-mission', 'vision', 'mission'].includes(activeTab) ? (
-                dynamicRecord?.image_url ? (
-                  <div className="lg:col-span-5 w-full overflow-hidden border border-slate-100 rounded-3xl shadow-lg relative group bg-slate-50">
-                    <SmartImage
-                      src={dynamicRecord.image_url}
-                      alt="Vision & Mission"
-                      aspectRatio="4/3"
-                      containerClassName="w-full h-full rounded-3xl"
-                      className="object-cover group-hover:scale-105 transition-transform duration-500"
-                    />
-                  </div>
-                ) : null
-              ) : (dynamicRecord?.image_url || selectedTab.image) ? (
-                <div className="lg:col-span-4 flex flex-col items-center text-center gap-4">
-                  <div className="w-64 h-64 rounded-full overflow-hidden border-4 border-slate-100 shadow-lg relative group bg-slate-100">
-                    <SmartImage
-                      src={dynamicRecord?.image_url || selectedTab.image}
-                      alt={dynamicRecord?.person_name || selectedTab.title}
-                      aspectRatio="1/1"
-                      containerClassName="w-full h-full rounded-full"
-                      className="object-cover group-hover:scale-105 transition-transform duration-500"
-                      fallbackSrc="/assets/images/profile_placeholder.jpg"
-                    />
-                  </div>
-                  <div>
-                    <h3 className="font-bold text-dark text-lg font-poppins">
-                      {dynamicRecord?.person_name || selectedTab.title}
-                    </h3>
-                    <span className="text-primary text-sm font-semibold uppercase tracking-wider block mt-1">
-                      {dynamicRecord?.designation || selectedTab.role}
-                    </span>
-                  </div>
-                </div>
-              ) : null}
-
-              {/* Text Side */}
-              <div className={
-                ['vision-mission', 'vision', 'mission'].includes(activeTab)
-                  ? (dynamicRecord?.image_url ? 'lg:col-span-7 flex flex-col gap-6' : 'lg:col-span-12 flex flex-col gap-6')
-                  : ((dynamicRecord?.image_url || selectedTab.image) ? 'lg:col-span-8 flex flex-col gap-6' : 'lg:col-span-12 flex flex-col gap-6')
-              }>
-                <h2 className="text-3xl font-bold font-poppins text-dark border-l-4 border-primary pl-4">
-                  {dynamicRecord?.title || selectedTab.name || selectedTab.title}
-                </h2>
-                
-                {!['vision-mission', 'vision', 'mission'].includes(activeTab) && dynamicRecord?.subtitle && (
-                  <p className="text-sm font-bold text-primary uppercase tracking-widest -mt-4 pl-4"><span dangerouslySetInnerHTML={{ __html: dynamicRecord.subtitle }}></span ></p>
-                )}
-
-                {['vision-mission', 'vision', 'mission'].includes(activeTab) ? (
-                  (() => {
-                    const visionText = dynamicRecord?.subtitle || 'Providing excellence in Pharmacy education to cater healthcare needs in community and pharma industries utilizing our profound wisdom in Pharmaceutical Sciences.';
-                    const missionRaw = dynamicRecord?.content_text || '';
-                    
-                    let missionItemsList = [
-                      'Providing exemplary, professional education and to foster a culture of discipline and professionalism among students.',
-                      'Cultivating research and leadership qualities among the students and pharmacy professionals to enhance the quality of pharmaceutical care in the community.',
-                      'Motivating individuals to strive for excellence in delivering healthcare in the field of health sciences.',
-                      'To encourage innovative projects in drug information and discovery.'
-                    ];
-                    
-                    if (missionRaw) {
-                      const extracted = extractMissionItems(missionRaw);
-                      if (extracted.length > 0) {
-                        missionItemsList = extracted;
-                      }
-                    }
-                    
-                    return (
-                      <div className="flex flex-col gap-8">
-                        {/* Vision Block */}
-                        {(activeTab === 'vision-mission' || activeTab === 'vision') && (
-                          <div className="bg-primary/5 border-l-4 border-primary p-6 rounded-r-3xl">
-                            <h3 className="text-xl font-bold text-dark font-poppins mb-2">Our Vision</h3>
-                            <p className="text-slate-600 text-base leading-relaxed text-justify">
-                              {visionText}
-                            </p>
-                          </div>
-                        )}
-                        
-                        {/* Mission Block */}
-                        {(activeTab === 'vision-mission' || activeTab === 'mission') && (
-                          <div className="bg-accent/5 border-l-4 border-accent p-6 rounded-r-3xl">
-                            <h3 className="text-xl font-bold text-dark font-poppins mb-4">Our Mission</h3>
-                            <ul className="flex flex-col gap-4 text-slate-600 text-base leading-relaxed text-justify">
-                              {missionItemsList.map((item, idx) => (
-                                <li key={idx} className="flex gap-3 items-start">
-                                  <span className="text-accent font-bold mt-1 shrink-0">✓</span>
-                                  <span>{item}</span>
-                                </li>
-                              ))}
-                            </ul>
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })()
-                ) : (
-                  <>
-                    {dynamicRecord?.content_text ? (
-                      <div
-                        className="flex flex-col gap-6 text-slate-600 text-base leading-relaxed text-justify"
-                        style={{ wordBreak: 'break-word', overflowWrap: 'break-word' }}
-                        dangerouslySetInnerHTML={{
-                          __html: dynamicRecord.content_text
-                            .replace(/&nbsp;/g, ' ')
-                            .replace(/\u00a0/g, ' ')
-                        }}
-                      />
-                    ) : (
-                      selectedTab.defaultContent
-                    )}
-
-                    {activeTab === 'about-college' && (
-                      <div className="mt-6 pt-6 border-t border-slate-100 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-                        <div>
-                          <h4 className="font-bold text-slate-800 text-sm">Official College Prospectus</h4>
-                          <p className="text-slate-400 text-xs mt-0.5">Download syllabus, rules, guidelines, and admission structure.</p>
-                        </div>
-                        <a
-                          href={prospectusLink}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="flex items-center gap-2 px-5 py-3 bg-primary hover:bg-primary-dark text-white shadow-md shadow-primary/20 transition-all text-sm font-bold rounded-xl"
-                        >
-                          <span>Download Prospectus</span>
-                          <span>↓</span>
-                        </a>
-                      </div>
-                    )}
-                  </>
-                )}
+          <motion.div
+            key={matchedTab.id}
+            initial={{ opacity: 0, y: 15 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -15 }}
+            transition={{ duration: 0.3 }}
+            className="bg-white rounded-3xl p-8 sm:p-12 border border-slate-100 shadow-xl shadow-slate-200/40"
+          >
+            
+            {/* Loading Skeleton if no data cached yet */}
+            {dbContentMap === null ? (
+              <div className="flex flex-col gap-6">
+                <Skeleton type="about-content" />
               </div>
-            </motion.div>
-          )}
+            ) : (
+              <>
+                {/* 1. VISION & MISSION TAB */}
+                {isVisionMission && (
+                  <div className="flex flex-col gap-8">
+                    {/* Vision Block */}
+                    <div className="bg-primary/5 border-l-4 border-primary p-6 sm:p-8 rounded-r-3xl">
+                      <div className="flex items-center gap-3 mb-3">
+                        <div className="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center">
+                          <FaCompass className="w-4 h-4" />
+                        </div>
+                        <h3 className="text-xl font-bold text-dark font-poppins">Our Vision</h3>
+                      </div>
+                      <p className="text-slate-700 text-base leading-relaxed text-justify">
+                        {visionText}
+                      </p>
+                    </div>
+
+                    {/* Mission Block */}
+                    <div className="bg-accent/5 border-l-4 border-accent p-6 sm:p-8 rounded-r-3xl">
+                      <div className="flex items-center gap-3 mb-4">
+                        <div className="w-8 h-8 rounded-lg bg-accent/10 text-accent flex items-center justify-center">
+                          <FaCheckCircle className="w-4 h-4" />
+                        </div>
+                        <h3 className="text-xl font-bold text-dark font-poppins">Our Mission</h3>
+                      </div>
+                      <ul className="flex flex-col gap-3.5 text-slate-700 text-sm sm:text-base leading-relaxed text-justify">
+                        {(missionItems.length > 0 ? missionItems : [
+                          'Providing exemplary, professional education and to foster a culture of discipline and professionalism among students.',
+                          'Cultivating research and leadership qualities among the students and pharmacy professionals to enhance the quality of pharmaceutical care in the community.',
+                          'Motivating individuals to strive for excellence in delivering healthcare in the field of health sciences.',
+                          'To encourage innovative projects in drug information and discovery.'
+                        ]).map((item, idx) => (
+                          <li key={idx} className="flex gap-3 items-start">
+                            <FaCheckCircle className="text-accent mt-1 shrink-0 w-4 h-4" />
+                            <span>{item}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  </div>
+                )}
+
+                {/* 2. ABOUT COLLEGE & PROSPECTUS TAB */}
+                {isAboutCollege && (
+                  <div className="flex flex-col gap-6">
+                    <div className="border-l-4 border-primary pl-4">
+                      <h2 className="text-2xl sm:text-3xl font-extrabold text-dark font-poppins">
+                        {dynamicRecord?.title || 'About JKKMIHSCP'}
+                      </h2>
+                      <span className="text-xs font-bold text-primary uppercase tracking-widest block mt-1">
+                        {dynamicRecord?.subtitle || 'Who We Are'}
+                      </span>
+                    </div>
+
+                    <div className="text-slate-700 text-base leading-relaxed space-y-4 text-justify">
+                      {dynamicRecord?.content_text ? (
+                        <div 
+                          dangerouslySetInnerHTML={{ __html: dynamicRecord.content_text }} 
+                          className="prose prose-slate max-w-none"
+                        />
+                      ) : (
+                        <>
+                          <p>
+                            JKK Munirajahh Institute of Health Sciences College of Pharmacy was established in the year 2015, governed by Annai J.K.K. Sampoorani Ammal Charitable Trust. Our primary objective is delivering world-class quality in Education and Training in a structured and systematic manner.
+                          </p>
+                          <p>
+                            Founded by Dr. J.K.K. Munirajahh, a reputed industrialist, technocrat, educationalist par excellence, and philanthropist, the management has completed over 25 years of dedicated service. Spanning a 250-acre richly endowed green campus, our state-of-the-art infrastructural facilities and outstanding educational record set us apart.
+                          </p>
+                        </>
+                      )}
+                    </div>
+
+                    {/* Quick Facts Grid */}
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 my-4">
+                      <div className="bg-slate-50 p-4 rounded-2xl border border-slate-100 text-center">
+                        <span className="text-2xl font-extrabold text-primary block">2015</span>
+                        <span className="text-xs font-semibold text-slate-500">Established Year</span>
+                      </div>
+                      <div className="bg-slate-50 p-4 rounded-2xl border border-slate-100 text-center">
+                        <span className="text-2xl font-extrabold text-primary block">250+</span>
+                        <span className="text-xs font-semibold text-slate-500">Acres Green Campus</span>
+                      </div>
+                      <div className="bg-slate-50 p-4 rounded-2xl border border-slate-100 text-center">
+                        <span className="text-2xl font-extrabold text-primary block">PCI / MGR</span>
+                        <span className="text-xs font-semibold text-slate-500">Recognized & Affiliated</span>
+                      </div>
+                    </div>
+
+                    {/* Prospectus Download Card */}
+                    <div className="mt-4 p-6 bg-primary/5 rounded-2xl border border-primary/20 flex flex-col sm:flex-row items-center justify-between gap-4">
+                      <div className="flex items-center gap-3.5 text-left">
+                        <div className="w-12 h-12 rounded-xl bg-primary text-white flex items-center justify-center shrink-0 shadow-md">
+                          <FaFilePdf className="w-6 h-6" />
+                        </div>
+                        <div>
+                          <h4 className="font-bold text-dark text-base">Institutional Prospectus</h4>
+                          <p className="text-xs text-slate-500">Download complete admission brochure, infrastructure & course guide.</p>
+                        </div>
+                      </div>
+                      <a
+                        href={prospectusLink}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-2 px-5 py-2.5 bg-primary text-white rounded-xl text-sm font-bold shadow-lg shadow-primary/25 hover:bg-primary/90 transition-all shrink-0"
+                      >
+                        <FaArrowDown className="w-3.5 h-3.5" />
+                        <span>Download PDF</span>
+                      </a>
+                    </div>
+                  </div>
+                )}
+
+                {/* 3. LEADERSHIP PERSON MESSAGES TAB */}
+                {isLeaderTab && (
+                  <div className="flex flex-col md:flex-row gap-8 lg:gap-12 items-center md:items-start">
+                    {/* Person Image Card */}
+                    <div className="w-full md:w-5/12 max-w-sm shrink-0">
+                      <div className="relative rounded-3xl overflow-hidden shadow-xl border-4 border-white bg-slate-100">
+                        <SmartImage
+                          src={dynamicRecord?.image_url || matchedTab.defaultImage}
+                          alt={dynamicRecord?.person_name || matchedTab.title}
+                          aspectRatio="aspect-[3/4]"
+                          className="w-full h-full object-cover"
+                          fallbackSrc={matchedTab.defaultImage}
+                        />
+                      </div>
+                      <div className="text-center mt-4">
+                        <h3 className="text-lg sm:text-xl font-extrabold text-dark font-poppins">
+                          {dynamicRecord?.person_name || matchedTab.title}
+                        </h3>
+                        <p className="text-xs sm:text-sm font-semibold text-primary mt-0.5">
+                          {dynamicRecord?.designation || matchedTab.role}
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* Person Message Body */}
+                    <div className="w-full md:w-7/12 flex flex-col gap-4 text-justify">
+                      <div className="border-l-4 border-primary pl-4 mb-2">
+                        <h3 className="text-xl sm:text-2xl font-extrabold text-dark font-poppins">
+                          {matchedTab.name}
+                        </h3>
+                        <span className="text-xs font-bold text-slate-400 uppercase tracking-widest block">
+                          JKKM Leadership
+                        </span>
+                      </div>
+
+                      <div className="text-slate-700 text-sm sm:text-base leading-relaxed space-y-4">
+                        {dynamicRecord?.content_text ? (
+                          <div 
+                            dangerouslySetInnerHTML={{ __html: dynamicRecord.content_text }} 
+                            className="prose prose-slate max-w-none text-justify"
+                          />
+                        ) : (
+                          <p>
+                            We warmly welcome you to JKK Munirajahh Institute of Health Sciences College of Pharmacy. Our commitment is providing world-class pharmaceutical education with high moral standards, research excellence, and clinical leadership.
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </>
+            )}
+
+          </motion.div>
         </AnimatePresence>
       </div>
+
     </div>
   );
 }

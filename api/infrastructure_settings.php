@@ -11,7 +11,14 @@ $method = $_SERVER['REQUEST_METHOD'];
 $key = 'infrastructure_data';
 
 if ($method === 'GET') {
+    header('Cache-Control: public, max-age=60, s-maxage=300, stale-while-revalidate=600');
     try {
+        $pdo->exec("CREATE TABLE IF NOT EXISTS library_settings (
+            settings_key VARCHAR(100) PRIMARY KEY,
+            settings_value LONGTEXT NOT NULL,
+            updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+        )");
+        
         $stmt = $pdo->prepare("SELECT settings_value FROM library_settings WHERE settings_key = ?");
         $stmt->execute([$key]);
         $result = $stmt->fetch();

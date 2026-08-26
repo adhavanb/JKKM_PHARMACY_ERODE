@@ -10,31 +10,9 @@ header('Content-Type: application/json');
 
 $method = $_SERVER['REQUEST_METHOD'];
 
-// Ensure table exists
-$pdo->exec("
-    CREATE TABLE IF NOT EXISTS `hero_slides` (
-        `id` INT AUTO_INCREMENT PRIMARY KEY,
-        `image_url` LONGTEXT NOT NULL,
-        `mobile_media_url` LONGTEXT,
-        `media_type` VARCHAR(20) DEFAULT 'image',
-        `title` TEXT,
-        `subtitle` TEXT,
-        `button_text` TEXT,
-        `button_link` TEXT,
-        `caption` VARCHAR(500) DEFAULT '',
-        `sort_order` INT DEFAULT 0,
-        `is_active` TINYINT(1) DEFAULT 1,
-        `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-");
-
-try {
-    $pdo->exec("ALTER TABLE hero_slides ADD COLUMN IF NOT EXISTS mobile_media_url LONGTEXT AFTER image_url");
-    $pdo->exec("ALTER TABLE hero_slides ADD COLUMN IF NOT EXISTS media_type VARCHAR(20) DEFAULT 'image' AFTER mobile_media_url");
-} catch (Exception $e) {}
-
 // GET: List all slides
 if ($method === 'GET') {
+    header('Cache-Control: public, max-age=60, s-maxage=300, stale-while-revalidate=600');
     $stmt = $pdo->query("SELECT * FROM hero_slides ORDER BY sort_order ASC, id ASC");
     $slides = $stmt->fetchAll();
     echo json_encode(['status' => 'success', 'data' => $slides]);

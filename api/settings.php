@@ -28,6 +28,7 @@ try {
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'GET') {
+    header('Cache-Control: public, max-age=60, s-maxage=300, stale-while-revalidate=600');
     $settings = [
         'site_name' => 'JKKMIHSCP COLLEGE OF PHARMACY',
         'site_logo' => '/assets/images/favicon.png',

@@ -11,6 +11,7 @@ header('Content-Type: application/json');
 $method = $_SERVER['REQUEST_METHOD'];
 
 if ($method === 'GET') {
+    header('Cache-Control: public, max-age=60, s-maxage=300, stale-while-revalidate=600');
     $page_key = $_GET['page_key'] ?? '';
     $section_key = $_GET['section_key'] ?? '';
     $public = isset($_GET['public']) && $_GET['public'] === 'true';

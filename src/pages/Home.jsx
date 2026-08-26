@@ -5,7 +5,7 @@ import { Link } from 'react-router-dom';
 import { useTheme } from '../contexts/ThemeContext';
 import Skeleton from '../components/UI/Skeleton';
 import SmartImage from '../components/UI/SmartImage';
-import { getCache, setCache } from '../utils/apiCache';
+import { getCache, setCache, fetchWithCache } from '../utils/apiCache';
 
 // ─── Static Fallback Data ──────────────────────────────────────────────────────
 const DEFAULT_HERO_SLIDES = [
@@ -141,38 +141,44 @@ export default function Home() {
   const [slideDirection, setSlideDirection] = useState('next');
   const scrollRef = useRef(null);
 
-  // ── DB-driven section data — all start as null to prevent flash ──
-  const [heroData, setHeroData] = useState(null);
-  const [heroSlides, setHeroSlides] = useState(null); // null = loading
-  const [coreData, setCoreData] = useState(null);
-  const [statsData, setStatsData] = useState(null);
-  const [aboutData, setAboutData] = useState(null);
-  const [visionData, setVisionData] = useState(null);
-  const [programsData, setProgramsData] = useState(null);
-  const [eventsData, setEventsData] = useState(null);
-  const [newsData, setNewsData] = useState(null);
-  const [pageItems, setPageItems] = useState(null); // null = loading
-  const [settingsData, setSettingsData] = useState(null);
+  // ── Preload cached data for 0ms instant render ──
+  const initialContentCache = getCache('/api/content.php?page_key=home');
+  const initialSections = {};
+  if (initialContentCache && Array.isArray(initialContentCache.data)) {
+    initialContentCache.data.forEach(row => { initialSections[row.section_key] = row; });
+  }
+  const initialItemsCache = getCache('/api/page_items.php?page_key=home&public=true');
+  const initialSlidesCache = getCache('/api/hero_slides.php');
+  const initialSettingsCache = getCache('/api/settings.php');
 
-  // ── Parallel fetch all home data with AbortController ──
+  // ── DB-driven section data ──
+  const [heroData, setHeroData] = useState(initialSections['home-hero'] || null);
+  const [heroSlides, setHeroSlides] = useState(() => {
+    if (initialSlidesCache && Array.isArray(initialSlidesCache.data) && initialSlidesCache.data.length > 0) {
+      const active = initialSlidesCache.data.filter(s => s.is_active == 1);
+      return active.length > 0 ? active : DEFAULT_HERO_SLIDES;
+    }
+    return null;
+  });
+  const [coreData, setCoreData] = useState(initialSections['home-core-strengths'] || null);
+  const [statsData, setStatsData] = useState(initialSections['home-stats'] || null);
+  const [aboutData, setAboutData] = useState(initialSections['home-about'] || null);
+  const [visionData, setVisionData] = useState(initialSections['home-vision'] || null);
+  const [programsData, setProgramsData] = useState(initialSections['home-programs'] || null);
+  const [eventsData, setEventsData] = useState(initialSections['home-events'] || null);
+  const [newsData, setNewsData] = useState(initialSections['home-news'] || null);
+  const [pageItems, setPageItems] = useState(initialItemsCache?.data || null);
+  const [settingsData, setSettingsData] = useState(initialSettingsCache?.data || null);
+
+  // ── Parallel fetch all home data with SWR ──
   useEffect(() => {
-    const controller = new AbortController();
-    const signal = controller.signal;
     let alive = true;
 
-    const fetchJson = (url) => {
-      const cached = getCache(url);
-      if (cached !== null) return Promise.resolve(cached);
-      return fetch(url, { signal })
-        .then(r => r.json())
-        .then(json => { setCache(url, json); return json; });
-    };
-
     Promise.allSettled([
-      fetchJson('/api/content.php?page_key=home'),
-      fetchJson('/api/page_items.php?page_key=home&public=true'),
-      fetchJson('/api/hero_slides.php'),
-      fetchJson('/api/settings.php'),
+      fetchWithCache('/api/content.php?page_key=home'),
+      fetchWithCache('/api/page_items.php?page_key=home&public=true'),
+      fetchWithCache('/api/hero_slides.php'),
+      fetchWithCache('/api/settings.php'),
     ]).then(([contentRes, itemsRes, slidesRes, settingsRes]) => {
       if (!alive) return;
 
@@ -227,7 +233,7 @@ export default function Home() {
       }
     });
 
-    return () => { alive = false; controller.abort(); };
+    return () => { alive = false; };
   }, []);
 
   // ── Resolve section values (DB data or fallback defaults) ──
@@ -279,8 +285,9 @@ export default function Home() {
   // ABOUT: title, subtitle, body content
   const aboutLabel = aboutData?.subtitle || 'About JKKMIHSCP';
   const aboutHeading = aboutData?.title || 'Welcome to the Pioneer of Pharmaceutical Sciences';
-  const aboutImage = aboutData?.image_url || '/assets/images/aboutimg.jpg';
-  const aboutImage2 = aboutData?.image_url_2 || '/assets/images/bg_1.jpg';
+  const cleanImg = (url, fallback) => (url && typeof url === 'string' && url.trim() !== '') ? url.trim() : fallback;
+  const aboutImage = cleanImg(aboutData?.image_url, '/assets/images/aboutimg.jpg');
+  const aboutImage2 = cleanImg(aboutData?.image_url_2, '/assets/images/bg_1.jpg');
   // content_text: parse paragraphs split by blank-line or double-newline
   const aboutRawText = aboutData?.content_text || '';
   const aboutParagraphs = aboutRawText
@@ -370,7 +377,7 @@ export default function Home() {
     : null; // null = still loading
   
   // Newsletters
-  let newsletters = DEFAULT_NEWSLETTERS;
+  let newsletters = newsData === null ? null : DEFAULT_NEWSLETTERS;
   if (newsData?.content_text) {
     const parts = newsData.content_text.split(/\n---+\n/);
     const newsLetterLines = parseLines(parts[1] || '');
@@ -437,11 +444,8 @@ export default function Home() {
     <div className="relative overflow-hidden w-full bg-transparent">
       {/* 1. HERO SECTION */}
       <section className="relative h-[80vh] sm:h-[88vh] flex items-center justify-center px-6 overflow-hidden select-none">
-        {/* Background Slideshow */}
-        <div
-          className="absolute inset-0 w-full h-full"
-          style={{ zIndex: isVideoBg ? 0 : -10 }}
-        >
+        {/* Background Slideshow (Z-Index 0 to keep videos & images fully visible) */}
+        <div className="absolute inset-0 w-full h-full z-0 overflow-hidden bg-slate-900">
           {isHeroLoading ? (
             /* Shimmer skeleton while hero slides are loading */
             <div className="absolute inset-0 w-full h-full skeleton-shimmer" />
@@ -455,44 +459,57 @@ export default function Home() {
                 transition={{ type: "tween", duration: 0.6, ease: "easeInOut" }}
                 className="absolute inset-0 w-full h-full"
               >
-                {heroSlides[currentSlide]?.media_type === 'video' ? (
-                  <>
-                    <video
-                      src={heroSlides[currentSlide].image_url}
-                      className={`w-full h-full object-cover ${heroSlides[currentSlide].mobile_media_url ? 'hidden md:block' : 'block'}`}
-                      autoPlay
-                      muted
-                      playsInline
-                      onEnded={nextSlide}
-                    />
-                    {heroSlides[currentSlide].mobile_media_url && (
-                      <video
-                        src={heroSlides[currentSlide].mobile_media_url}
-                        className="w-full h-full object-cover block md:hidden"
-                        autoPlay
-                        muted
-                        playsInline
-                        onEnded={nextSlide}
+                {(() => {
+                  const currentSlideData = heroSlides ? heroSlides[currentSlide] : null;
+                  const slideUrl = typeof currentSlideData === 'string' ? currentSlideData : (currentSlideData?.image_url || '');
+                  const isVideoSlide = (currentSlideData?.media_type === 'video') || (/\.(mp4|webm|ogg|mov)$/i.test(slideUrl));
+
+                  if (isVideoSlide) {
+                    return (
+                      <div className="w-full h-full relative bg-slate-950">
+                        <video
+                          key={slideUrl}
+                          src={slideUrl}
+                          ref={(el) => {
+                            if (el) {
+                              el.muted = true;
+                              el.defaultMuted = true;
+                              el.play().catch(() => {});
+                            }
+                          }}
+                          className="w-full h-full object-cover"
+                          autoPlay
+                          loop
+                          muted
+                          playsInline
+                          preload="auto"
+                          onEnded={nextSlide}
+                        />
+                        <div className="absolute inset-0 bg-black/25 pointer-events-none" />
+                      </div>
+                    );
+                  }
+
+                  return (
+                    <picture className="w-full h-full block relative">
+                      {currentSlideData?.mobile_media_url && (
+                        <source media="(max-width: 767px)" srcSet={currentSlideData.mobile_media_url} />
+                      )}
+                      <img
+                        src={slideUrl || '/assets/img/carousel-0.jpg'}
+                        alt="Hero slide"
+                        className="w-full h-full object-cover"
+                        onError={(e) => {
+                          e.target.src = "/assets/img/carousel-0.jpg";
+                        }}
                       />
-                    )}
-                  </>
-                ) : (
-                  <picture className="w-full h-full block">
-                    {heroSlides[currentSlide]?.mobile_media_url && (
-                      <source media="(max-width: 767px)" srcSet={heroSlides[currentSlide].mobile_media_url} />
-                    )}
-                    <img
-                      src={heroSlides[currentSlide]?.image_url || heroSlides[currentSlide]}
-                      alt="Hero slide"
-                      className="w-full h-full object-cover"
-                    />
-                  </picture>
-                )}
+                      <div className="absolute inset-0 bg-black/15 pointer-events-none" />
+                    </picture>
+                  );
+                })()}
               </motion.div>
             </AnimatePresence>
           )}
-          {/* Fallback white bg when no image */}
-          {!isVideoBg && <div className="absolute inset-0 bg-white -z-20" />}
         </div>
 
         {/* Arrow Controls — hidden while loading */}
@@ -534,8 +551,12 @@ export default function Home() {
           
           {/* Left: Encapsulated Pill-Shape Images Layout */}
           <div className="relative rounded-full overflow-hidden shadow-2xl border-8 border-white bg-white flex w-full aspect-[16/10] group">
-            {/* Left Image */}
-            <div className="w-1/2 h-full relative">
+            {aboutData === null ? (
+               <div className="w-full h-full skeleton-shimmer" />
+            ) : (
+              <>
+                {/* Left Image */}
+                <div className="w-1/2 h-full relative">
               <SmartImage
                 src={aboutImage}
                 alt="About JKKM 1"
@@ -562,7 +583,9 @@ export default function Home() {
               />
               <div className="absolute inset-0 bg-cyan-900/10 mix-blend-multiply transition-opacity duration-700 group-hover:opacity-50 pointer-events-none" />
             </div>
-          </div>
+          </>
+        )}
+      </div>
 
           {/* Right: Text Content */}
           {aboutData === null ? (
@@ -729,19 +752,23 @@ export default function Home() {
             <div className="bg-white p-8 rounded-[2rem] shadow-xl shadow-slate-100/50 border border-slate-100 flex flex-col gap-6">
               <h3 className="text-xl font-bold font-poppins text-dark border-b border-slate-100 pb-4">Vigil Pharm Newsletters</h3>
               <div className="flex flex-col gap-4">
-                {newsletters.map((item, idx) => (
-                  <div key={idx} className="p-4 bg-slate-50 hover:bg-primary/5 border border-slate-100 hover:border-primary/20 rounded-2xl flex items-center justify-between group transition-all">
-                    <div className="flex items-center gap-4">
-                      <div className="w-10 h-10 bg-white rounded-full flex items-center justify-center shadow-sm text-primary">
-                        <FaBook className="w-4 h-4" />
+                {newsletters === null ? (
+                  <div className="h-24"><Skeleton type="circular-item" count={2} /></div>
+                ) : (
+                  newsletters.map((item, idx) => (
+                    <div key={idx} className="p-4 bg-slate-50 hover:bg-primary/5 border border-slate-100 hover:border-primary/20 rounded-2xl flex items-center justify-between group transition-all">
+                      <div className="flex items-center gap-4">
+                        <div className="w-10 h-10 bg-white rounded-full flex items-center justify-center shadow-sm text-primary">
+                          <FaBook className="w-4 h-4" />
+                        </div>
+                        <h4 className="text-sm font-bold text-dark group-hover:text-primary transition-colors"><span dangerouslySetInnerHTML={{ __html: item.title }}></span ></h4>
                       </div>
-                      <h4 className="text-sm font-bold text-dark group-hover:text-primary transition-colors"><span dangerouslySetInnerHTML={{ __html: item.title }}></span ></h4>
+                      <Link to={item.link} className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-wider text-slate-500 hover:text-primary bg-white px-3 py-1.5 rounded-full border border-slate-200 shadow-sm transition-all group-hover:border-primary/30">
+                        View details
+                      </Link>
                     </div>
-                    <Link to={item.link} className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-wider text-slate-500 hover:text-primary bg-white px-3 py-1.5 rounded-full border border-slate-200 shadow-sm transition-all group-hover:border-primary/30">
-                      View details
-                    </Link>
-                  </div>
-                ))}
+                  ))
+                )}
               </div>
             </div>
           </div>

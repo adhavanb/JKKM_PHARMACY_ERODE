@@ -12,6 +12,7 @@ $method = $_SERVER['REQUEST_METHOD'];
 
 // GET: Fetch documents by page_key, section_key, category, or all
 if ($method === 'GET') {
+    header('Cache-Control: public, max-age=60, s-maxage=300, stale-while-revalidate=600');
     $page_key = $_GET['page_key'] ?? '';
     $section_key = $_GET['section_key'] ?? '';
     $category = $_GET['category'] ?? '';

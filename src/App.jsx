@@ -39,9 +39,10 @@ import GlobalPopup from './components/UI/GlobalPopup';
 // Initialize global Javascript/Promise crash logger once on load
 initErrorLogger();
 
-// Global fetch interceptor to append CSRF token to write requests
+// Global fetch interceptor to append CSRF token and credentials to requests
 const originalFetch = window.fetch;
 window.fetch = async function (url, options = {}) {
+  options.credentials = options.credentials || 'include';
   const method = (options.method || 'GET').toUpperCase();
   if (['POST', 'PUT', 'DELETE', 'PATCH'].includes(method)) {
     const token = window.csrfToken || sessionStorage.getItem('csrf_token') || '';

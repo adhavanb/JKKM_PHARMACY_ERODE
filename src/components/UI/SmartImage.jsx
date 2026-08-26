@@ -2,12 +2,7 @@ import React, { useState, useEffect } from 'react';
 
 /**
  * SmartImage
- * Reusable image component designed to:
- * - Prevent Content Layout Shift (CLS) by reserving an aspect-ratio container.
- * - Render a shimmer loading skeleton until the image is loaded in the browser.
- * - Smoothly fade-in the image.
- * - Gracefully fallback to a neutral placeholder or a custom fallback image on load error.
- * - Standardize performance attributes (lazy/eager, async, fetchpriority).
+ * Robust image component with smooth fade-in, skeleton shimmer, and resilient fallback handling.
  */
 export default function SmartImage({
   src,
@@ -18,56 +13,59 @@ export default function SmartImage({
   loading = 'lazy',
   decoding = 'async',
   fetchPriority = 'auto',
-  fallbackSrc = '/assets/images/aboutimg.jpg', // sensible fallback
+  fallbackSrc = '/assets/images/aboutimg.jpg',
   onClick,
 }) {
-  const [status, setStatus] = useState('loading'); // loading | loaded | error
-  const [currentSrc, setCurrentSrc] = useState(src);
+  const cleanInitialSrc = (src && typeof src === 'string' && src.trim() !== '') ? src.trim() : fallbackSrc;
+  const [currentSrc, setCurrentSrc] = useState(cleanInitialSrc);
+  const [isLoaded, setIsLoaded] = useState(false);
+  const [hasError, setHasError] = useState(false);
 
   useEffect(() => {
-    setStatus('loading');
-    setCurrentSrc(src);
-  }, [src]);
+    const valid = (src && typeof src === 'string' && src.trim() !== '') ? src.trim() : fallbackSrc;
+    setCurrentSrc(valid);
+    setIsLoaded(false);
+    setHasError(false);
+  }, [src, fallbackSrc]);
 
   const handleLoad = () => {
-    setStatus('loaded');
+    setIsLoaded(true);
   };
 
   const handleError = () => {
-    if (status !== 'error') {
-      setStatus('error');
+    if (!hasError && currentSrc !== fallbackSrc) {
+      setHasError(true);
       setCurrentSrc(fallbackSrc);
+    } else {
+      setIsLoaded(true); // show fallback image
     }
   };
 
-  // Convert "16/9" string to inline style if not a standard tailwind ratio
   const ratioStyle = aspectRatio ? { aspectRatio } : {};
 
   return (
     <div
-      className={`relative overflow-hidden w-full bg-slate-50/50 rounded-2xl ${containerClassName}`}
+      className={`relative overflow-hidden w-full bg-slate-100 rounded-2xl ${containerClassName}`}
       style={ratioStyle}
       onClick={onClick}
     >
       {/* Shimmer skeleton shown while loading */}
-      {status === 'loading' && (
-        <div className="absolute inset-0 skeleton-shimmer w-full h-full rounded-2xl" style={{ borderRadius: 'inherit' }} />
+      {!isLoaded && (
+        <div className="absolute inset-0 skeleton-shimmer w-full h-full" style={{ borderRadius: 'inherit' }} />
       )}
 
-      {currentSrc && (
-        <img
-          src={currentSrc}
-          alt={alt}
-          loading={loading}
-          decoding={decoding}
-          fetchpriority={fetchPriority}
-          onLoad={handleLoad}
-          onError={handleError}
-          className={`w-full h-full object-cover transition-opacity duration-500 ease-in-out ${
-            status === 'loaded' ? 'opacity-100' : 'opacity-0'
-          } ${className}`}
-        />
-      )}
+      <img
+        src={currentSrc || fallbackSrc}
+        alt={alt}
+        loading={loading}
+        decoding={decoding}
+        fetchPriority={fetchPriority}
+        onLoad={handleLoad}
+        onError={handleError}
+        className={`w-full h-full object-cover transition-opacity duration-300 ${
+          isLoaded ? 'opacity-100' : 'opacity-0'
+        } ${className}`}
+      />
     </div>
   );
 }

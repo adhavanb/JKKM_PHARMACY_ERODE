@@ -207,6 +207,7 @@ export default function SiteSettingsManager() {
         </div>
 
         {/* Social Media Links */}
+        {/* Social Media Links */}
         <div className="p-5 bg-slate-50 border border-slate-200/80 rounded-2xl space-y-4">
           <label className="block text-xs font-bold text-slate-800 uppercase tracking-wider">Social Media Links</label>
           <p className="text-[11px] text-slate-500">These links will appear in the website footer. Leave blank to hide the icon.</p>
@@ -229,6 +230,45 @@ export default function SiteSettingsManager() {
                 />
               </div>
             ))}
+          </div>
+        </div>
+
+        {/* Security & IP Whitelist Settings */}
+        <div className="p-5 bg-slate-50 border border-slate-200/80 rounded-2xl space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <label className="block text-xs font-bold text-slate-800 uppercase tracking-wider">Security & Rate Limit Whitelist</label>
+              <p className="text-[11px] text-slate-500">Whitelist IP addresses to completely bypass login rate limits, brute-force lockouts, and security blocking.</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                if (!window.confirm('Clear all IP blocks and reset all login attempt lockouts?')) return;
+                fetch('/api/security_manager.php?action=unblock_all')
+                  .then(r => r.json())
+                  .then(res => {
+                    alert(res.message || 'All lockouts and blocked IPs have been cleared successfully!');
+                  })
+                  .catch(() => alert('Failed to clear lockouts'));
+              }}
+              className="px-3.5 py-2 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-xl text-xs font-bold transition-all shrink-0 self-start sm:self-auto"
+            >
+              🔓 Clear Lockouts & Unblock All IPs
+            </button>
+          </div>
+
+          <div>
+            <label className="block text-[11px] font-bold text-slate-600 mb-1">Whitelisted IP Addresses (Comma separated)</label>
+            <input
+              type="text"
+              value={settings.whitelisted_ips || ''}
+              onChange={(e) => setSettings({ ...settings, whitelisted_ips: e.target.value })}
+              placeholder="e.g. 127.0.0.1, 192.168.1.1, * (Use * to disable rate-limit for all)"
+              className="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-xs font-mono text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all"
+            />
+            <p className="text-[10px] text-slate-500 mt-1.5">
+              Whitelisted IPs will never be locked out or blocked, even with repeated login attempts. Enter <strong>*</strong> to disable login lockout protection everywhere.
+            </p>
           </div>
         </div>
 

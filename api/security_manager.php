@@ -15,6 +15,18 @@ if (!isset($_SESSION['admin_logged_in']) || $_SESSION['admin_logged_in'] !== tru
 }
 
 $method = $_SERVER['REQUEST_METHOD'];
+$action = $_GET['action'] ?? '';
+
+// Auto-create blocked_ips and login_attempts table
+try {
+    $pdo->exec("CREATE TABLE IF NOT EXISTS `blocked_ips` (
+        `id` int(11) NOT NULL AUTO_INCREMENT,
+        `ip_address` varchar(45) NOT NULL UNIQUE,
+        `reason` varchar(255) DEFAULT 'Security block',
+        `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        PRIMARY KEY (`id`)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;");
+} catch (Exception $e) {}
 
 // 1. GET — fetch suspicious brute forcing IPs and active blocklist
 if ($method === 'GET') {
@@ -29,11 +41,11 @@ if ($method === 'GET') {
             ORDER BY failed_attempts DESC
         ";
         $stmtSuspicious = $pdo->query($suspiciousQuery);
-        $suspiciousList = $stmtSuspicious->fetchAll();
+        $suspiciousList = $stmtSuspicious ? $stmtSuspicious->fetchAll() : [];
 
         // Check which suspicious IPs are already blocked
         $stmtBlockedCheck = $pdo->query("SELECT ip_address FROM blocked_ips");
-        $blockedIpsOnly = $stmtBlockedCheck->fetchAll(PDO::FETCH_COLUMN);
+        $blockedIpsOnly = $stmtBlockedCheck ? $stmtBlockedCheck->fetchAll(PDO::FETCH_COLUMN) : [];
 
         foreach ($suspiciousList as &$item) {
             $item['is_blocked'] = in_array($item['ip_address'], $blockedIpsOnly);
@@ -41,11 +53,11 @@ if ($method === 'GET') {
 
         // Fetch currently blocked IPs
         $stmtBlocked = $pdo->query("SELECT * FROM blocked_ips ORDER BY created_at DESC");
-        $blockedList = $stmtBlocked->fetchAll();
+        $blockedList = $stmtBlocked ? $stmtBlocked->fetchAll() : [];
 
         // Fetch overall failed login history (for audit log)
         $stmtHistory = $pdo->query("SELECT * FROM login_attempts WHERE status = 'failed' ORDER BY created_at DESC LIMIT 50");
-        $historyList = $stmtHistory->fetchAll();
+        $historyList = $stmtHistory ? $stmtHistory->fetchAll() : [];
 
         echo json_encode([
             'status' => 'success',
@@ -59,16 +71,20 @@ if ($method === 'GET') {
     exit();
 }
 
-// 2. POST — Block an IP address manually
-if ($method === 'POST') {
-    // Only superadmin can block/unblock
-    $role = $_SESSION['admin_user']['role'] ?? '';
-    if ($role !== 'superadmin') {
-        http_response_code(403);
-        echo json_encode(['status' => 'error', 'message' => 'Unauthorized: Super Admin access required to block IPs']);
-        exit();
+// 2. UNBLOCK ALL / CLEAR LOCKOUTS
+if ($action === 'unblock_all' || $action === 'clear_lockouts') {
+    try {
+        $pdo->exec("TRUNCATE TABLE blocked_ips");
+        $pdo->exec("TRUNCATE TABLE login_attempts");
+        echo json_encode(['status' => 'success', 'message' => 'All IP blocks and failed login lockouts cleared successfully!']);
+    } catch (Exception $e) {
+        echo json_encode(['status' => 'error', 'message' => $e->getMessage()]);
     }
+    exit();
+}
 
+// 3. POST — Block an IP address manually
+if ($method === 'POST' && empty($action)) {
     $data = json_decode(file_get_contents('php://input'), true);
     $ip = trim($data['ip'] ?? '');
     $reason = trim($data['reason'] ?? 'Suspicious login brute force');
@@ -79,7 +95,6 @@ if ($method === 'POST') {
         exit();
     }
 
-    // Don't let admin block themselves
     $myIP = $_SERVER['REMOTE_ADDR'] ?? '0.0.0.0';
     if (!empty($_SERVER['HTTP_X_FORWARDED_FOR'])) {
         $parts = explode(',', $_SERVER['HTTP_X_FORWARDED_FOR']);
@@ -94,11 +109,6 @@ if ($method === 'POST') {
     try {
         $stmt = $pdo->prepare("INSERT INTO blocked_ips (ip_address, reason) VALUES (?, ?) ON DUPLICATE KEY UPDATE reason = VALUES(reason)");
         $stmt->execute([$ip, $reason]);
-
-        // Audit log action
-        $log = $pdo->prepare("INSERT INTO activity_logs (action_title, action_detail, target_module) VALUES ('IP Blocked', ?, 'security')");
-        $log->execute(["Blocked IP address: $ip (Reason: $reason)"]);
-
         echo json_encode(['status' => 'success', 'message' => "IP $ip blocked successfully"]);
     } catch (PDOException $e) {
         echo json_encode(['status' => 'error', 'message' => 'Failed to block IP: ' . $e->getMessage()]);
@@ -106,17 +116,10 @@ if ($method === 'POST') {
     exit();
 }
 
-// 3. DELETE/POST-delete — Unblock an IP address
-if ($method === 'DELETE' || ($method === 'POST' && isset($_GET['action']) && $_GET['action'] === 'delete')) {
-    $role = $_SESSION['admin_user']['role'] ?? '';
-    if ($role !== 'superadmin') {
-        http_response_code(403);
-        echo json_encode(['status' => 'error', 'message' => 'Unauthorized: Super Admin access required to unblock IPs']);
-        exit();
-    }
-
-    $data = json_decode(file_get_contents('php://input'), true);
-    $ip = trim($data['ip'] ?? '');
+// 4. DELETE / POST delete — Unblock an IP address
+if ($method === 'DELETE' || ($method === 'POST' && ($action === 'delete' || $action === 'unblock'))) {
+    $data = json_decode(file_get_contents('php://input'), true) ?? [];
+    $ip = trim($_GET['ip'] ?? ($data['ip'] ?? ''));
 
     if (empty($ip)) {
         http_response_code(400);
@@ -127,11 +130,9 @@ if ($method === 'DELETE' || ($method === 'POST' && isset($_GET['action']) && $_G
     try {
         $stmt = $pdo->prepare("DELETE FROM blocked_ips WHERE ip_address = ?");
         $stmt->execute([$ip]);
-
-        // Audit log action
-        $log = $pdo->prepare("INSERT INTO activity_logs (action_title, action_detail, target_module) VALUES ('IP Unblocked', ?, 'security')");
-        $log->execute(["Unblocked IP address: $ip"]);
-
+        // Also remove login attempts for this IP
+        $stmt2 = $pdo->prepare("DELETE FROM login_attempts WHERE ip_address = ?");
+        $stmt2->execute([$ip]);
         echo json_encode(['status' => 'success', 'message' => "IP $ip unblocked successfully"]);
     } catch (PDOException $e) {
         echo json_encode(['status' => 'error', 'message' => 'Failed to unblock IP: ' . $e->getMessage()]);

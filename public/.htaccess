@@ -1,0 +1,53 @@
+# ─── PHP Upload Limits ───
+<IfModule mod_php7.c>
+  php_value upload_max_filesize 100M
+  php_value post_max_size 100M
+  php_value max_execution_time 300
+  php_value max_input_time 300
+  php_value memory_limit 256M
+</IfModule>
+<IfModule mod_php.c>
+  php_value upload_max_filesize 100M
+  php_value post_max_size 100M
+  php_value max_execution_time 300
+  php_value max_input_time 300
+  php_value memory_limit 256M
+</IfModule>
+
+# ─── Video MIME Types & Streaming Headers ───
+<IfModule mod_mime.c>
+  AddType video/mp4 .mp4
+  AddType video/webm .webm
+  AddType video/ogg .ogv .ogg
+</IfModule>
+
+<IfModule mod_headers.c>
+  # Enable byte-range video streaming for Chrome, Edge, and Safari
+  Header set Accept-Ranges bytes
+</IfModule>
+
+# ─── SPA Routing & API Exemption for cPanel / Plesk Apache ───
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteBase /
+
+  # 1. Allow direct access to API folder and scripts
+  RewriteRule ^api/ - [L]
+
+  # 2. Allow direct access to uploads & assets folder
+  RewriteRule ^uploads/ - [L]
+  RewriteRule ^assets/ - [L]
+
+  # 3. Prevent rewriting missing static assets (js, css, fonts, images, videos) to index.html
+  RewriteCond %{REQUEST_URI} \.(js|css|png|jpg|jpeg|gif|ico|svg|webp|woff|woff2|ttf|eot|json|map|mp4|webm|ogg|mov)$ [NC]
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteRule ^ - [R=404,L]
+
+  # 4. Allow direct access to existing files, directories, and symlinks
+  RewriteCond %{REQUEST_FILENAME} -f [OR]
+  RewriteCond %{REQUEST_FILENAME} -d
+  RewriteRule ^ - [L]
+
+  # 5. Route all other SPA route requests to index.html
+  RewriteRule ^ index.html [L]
+</IfModule>

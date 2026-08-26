@@ -93,11 +93,13 @@ try {
             </html>
             ";
             
+            $host = isset($_SERVER['HTTP_HOST']) ? preg_replace('/^www\./', '', $_SERVER['HTTP_HOST']) : 'jkkmihscp.org';
+            $fromEmail = "noreply@" . $host;
+            
             $headers = "MIME-Version: 1.0" . "\r\n";
             $headers .= "Content-type:text/html;charset=UTF-8" . "\r\n";
-            // User requested to use the student's email as the From address
-            $headers .= "From: " . $email . "\r\n";
-            $headers .= "Reply-To: " . $email . "\r\n";
+            $headers .= "From: Website System <" . $fromEmail . ">\r\n";
+            $headers .= "Reply-To: " . htmlspecialchars($name) . " <" . $email . ">\r\n";
 
             @mail($to, $mailSubject, $mailBody, $headers);
         }

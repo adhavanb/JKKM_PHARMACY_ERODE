@@ -12,6 +12,7 @@ $method = $_SERVER['REQUEST_METHOD'];
 
 // GET: List faculty members (filtered by type if specified)
 if ($method === 'GET') {
+    header('Cache-Control: public, max-age=60, s-maxage=300, stale-while-revalidate=600');
     $type = $_GET['type'] ?? '';
     if ($type === 'teaching') {
         $stmt = $pdo->prepare("SELECT * FROM faculty WHERE is_teaching = 1 ORDER BY display_order ASC, id ASC");

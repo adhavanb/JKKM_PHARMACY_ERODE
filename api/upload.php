@@ -161,17 +161,26 @@ $videoExts = ['mp4', 'webm'];
 $outExt = $ext;
 
 if (in_array($ext, $videoExts)) {
-    // Save Video to disk
-    $videosDir = dirname(__DIR__) . '/public/assets/videos/';
-    if (!is_dir($videosDir)) {
-        @mkdir($videosDir, 0777, true);
+    // Primary Videos Directory (httpdocs/assets/videos/)
+    $primaryDir = dirname(__DIR__) . '/assets/videos/';
+    if (!is_dir($primaryDir)) {
+        @mkdir($primaryDir, 0777, true);
+    }
+    
+    // Secondary Public Directory (for local dev)
+    $secondaryDir = dirname(__DIR__) . '/public/assets/videos/';
+    if (!is_dir($secondaryDir)) {
+        @mkdir($secondaryDir, 0777, true);
     }
     
     // Generate unique filename
     $newFileName = uniqid('vid_') . '.' . $ext;
-    $targetPath = $videosDir . $newFileName;
+    $targetPath = $primaryDir . $newFileName;
     
     if (move_uploaded_file($fileTmp, $targetPath)) {
+        // Also copy to secondary dir if it exists
+        @copy($targetPath, $secondaryDir . $newFileName);
+        
         $finalPath = '/assets/videos/' . $newFileName;
         echo json_encode([
             'status' => 'success',
@@ -184,7 +193,7 @@ if (in_array($ext, $videoExts)) {
         ]);
         exit();
     } else {
-        echo json_encode(['status' => 'error', 'message' => 'Failed to save video to disk. Check permissions.']);
+        echo json_encode(['status' => 'error', 'message' => 'Failed to save video to disk. Check directory permissions for /assets/videos/.']);
         exit();
     }
 }

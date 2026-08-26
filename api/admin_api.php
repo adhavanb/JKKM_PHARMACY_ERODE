@@ -2,9 +2,8 @@
 @error_reporting(0);
 @ini_set('display_errors', 0);
 
-// Central Admin API Endpoint with Session Authentication & Dynamic Stats
-if (session_status() === PHP_SESSION_NONE) { session_start(); }
 require_once __DIR__ . '/db.php';
+if (session_status() === PHP_SESSION_NONE) { session_start(); }
 
 header('Content-Type: application/json');
 
@@ -40,10 +39,28 @@ function recordLoginAttempt($pdo, $login_id, $ip, $ua, $status) {
     }
 }
 
+// Utility function to check if IP is whitelisted
+function isWhitelistedIP($pdo, $ip) {
+    try {
+        $stmt = $pdo->query("SELECT setting_value FROM site_settings WHERE setting_key = 'whitelisted_ips' LIMIT 1");
+        $row = $stmt ? $stmt->fetch() : null;
+        if ($row && !empty($row['setting_value'])) {
+            $ips = array_map('trim', explode(',', $row['setting_value']));
+            if (in_array($ip, $ips) || in_array('*', $ips)) return true;
+        }
+    } catch (Exception $e) {}
+    return false;
+}
+
 // Utility function to check lockout status
 function isLockedOut($pdo, $login_id, $ip, &$reason = '') {
+    // Whitelisted IPs never get locked out
+    if (isWhitelistedIP($pdo, $ip)) {
+        return false;
+    }
+
     $threshold_minutes = 15;
-    $max_attempts = 3;
+    $max_attempts = 5;
 
     try {
         // 1. Check Login ID / Account lockout

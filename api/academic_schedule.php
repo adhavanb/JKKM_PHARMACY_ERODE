@@ -9,6 +9,7 @@ header('Content-Type: application/json');
 $method = $_SERVER['REQUEST_METHOD'];
 
 if ($method === 'GET') {
+    header('Cache-Control: public, max-age=60, s-maxage=300, stale-while-revalidate=600');
     $public = isset($_GET['public']) && $_GET['public'] === 'true';
     
     try {
